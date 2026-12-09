@@ -7,6 +7,8 @@ let package = Package(
     targets: [
         .target(name: "FeatureKit", path: "features/FeatureKit"),
         .target(name: "NotesFeature", dependencies: ["FeatureKit"], path: "features/NotesFeature"),
+        .target(name: "PaperRecFeature", dependencies: ["FeatureKit", "NotesFeature"], path: "features/PaperRecFeature"),
+        .testTarget(name: "PaperRecFeatureTests", dependencies: ["PaperRecFeature"], path: "test/paperrec"),
         .testTarget(name: "NotesFeatureTests", dependencies: ["NotesFeature"], path: "test/notes"),
     ]
 )

@@ -1,0 +1,70 @@
+import AppKit
+import FeatureKit
+import SwiftUI
+import Testing
+@testable import MyCalCore
+
+@MainActor
+@Suite(.serialized) struct InteractionTests {
+    private func pump(_ seconds: TimeInterval = 0.05) {
+        RunLoop.main.run(until: Date().addingTimeInterval(seconds))
+    }
+
+    private func send(_ window: NSWindow, _ type: NSEvent.EventType, _ point: NSPoint, clicks: Int = 1) throws {
+        window.sendEvent(try #require(NSEvent.mouseEvent(
+            with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: clicks, pressure: 1)))
+        pump(0.01)
+    }
+
+    @Test func moduleWindowForwardsCommandKeysToItsHandler() throws {
+        _ = NSApplication.shared
+        let window = ModuleWindow("测试", size: NSSize(width: 200, height: 100), dark: nil) {}
+        var received: String?
+        window.onKeyEquivalent = { event in received = event.charactersIgnoringModifiers; return true }
+        defer { window.onKeyEquivalent = nil }
+        let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,
+                                                  timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                                  context: nil, characters: "c", charactersIgnoringModifiers: "c", isARepeat: false, keyCode: 8))
+        #expect(window.performKeyEquivalent(with: event))
+        #expect(received == "c")
+    }
+
+    @Test func draggingASpanStartsANewLineInTheDayPlan() throws {
+        _ = NSApplication.shared
+        let day = "2026-10-26"
+        let size = NSSize(width: 300, height: 740)
+        let store = DataStore(previewData: CalendarData())
+        struct Host: View {
+            @ObservedObject var store: DataStore
+            let focus = FocusSession()
+            let rain = AmbientPlayer()
+            let day: String
+            var body: some View {
+                DayTimeRailView(dayKey: day, sunrise: nil, sunset: nil)
+                    .environmentObject(store)
+                    .environmentObject(focus)
+                    .environmentObject(rain)
+                    .frame(width: 300, height: 740)
+            }
+        }
+        let window = CalendarWindow(contentRect: NSRect(origin: NSPoint(x: -20_000, y: -20_000), size: size),
+                                    styleMask: [.borderless], backing: .buffered, defer: false)
+        window.store = store
+        window.contentView = FirstMouseHostingView(rootView: Host(store: store, day: day))
+        window.orderFront(nil)
+        defer { window.orderOut(nil) }
+        pump()
+
+        let point = { (minute: Int) in NSPoint(x: 110, y: size.height - 10 - CGFloat(minute)) }
+        try send(window, .leftMouseDown, point(480))
+        for step in 1...3 { try send(window, .leftMouseDragged, point(480 + 30 * step)) }
+        try send(window, .leftMouseUp, point(570))
+        pump(0.1)
+
+        let created = try #require(store.data.tasks(on: day).first)
+        #expect(store.isEditing(.day(day), field: .title(created.id)))
+        #expect(store.editText == "")
+        #expect(store.data.tasks(on: day).map(\.text) == ["14:00-15:30"])
+    }
+}

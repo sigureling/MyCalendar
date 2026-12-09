@@ -12,11 +12,16 @@ let package = Package(
         .target(name: "TravelFeature", dependencies: ["FeatureKit"], path: "features/TravelFeature",
                 swiftSettings: [.swiftLanguageMode(.v5)]),
         .target(name: "BookFeature", dependencies: ["FeatureKit"], path: "features/BookFeature"),
+        .target(name: "MyCalCore", dependencies: ["FeatureKit", "PaperRecFeature", "AlbumFeature", "TravelFeature", "BookFeature"], path: "src"),
         .testTarget(name: "PaperRecFeatureTests", dependencies: ["PaperRecFeature"], path: "test/paperrec"),
         .testTarget(name: "AlbumFeatureTests", dependencies: ["AlbumFeature"], path: "test/album"),
         .testTarget(name: "NotesFeatureTests", dependencies: ["NotesFeature"], path: "test/notes"),
         .testTarget(name: "BookFeatureTests", dependencies: ["BookFeature"], path: "test/books"),
         .testTarget(name: "TravelFeatureTests", dependencies: ["TravelFeature"], path: "test/travel",
                     swiftSettings: [.swiftLanguageMode(.v5)]),
+
+        .executableTarget(name: "MyCalendar", dependencies: ["MyCalCore"], path: "app"),
+
+        .testTarget(name: "MyCalCoreTests", dependencies: ["MyCalCore"], path: "test/unit"),
     ]
 )

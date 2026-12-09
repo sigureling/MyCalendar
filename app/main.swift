@@ -1,0 +1,3 @@
+import MyCalCore
+
+runApp()

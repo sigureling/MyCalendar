@@ -11,9 +11,11 @@ let package = Package(
         .target(name: "AlbumFeature", dependencies: ["FeatureKit"], path: "features/AlbumFeature"),
         .target(name: "TravelFeature", dependencies: ["FeatureKit"], path: "features/TravelFeature",
                 swiftSettings: [.swiftLanguageMode(.v5)]),
+        .target(name: "BookFeature", dependencies: ["FeatureKit"], path: "features/BookFeature"),
         .testTarget(name: "PaperRecFeatureTests", dependencies: ["PaperRecFeature"], path: "test/paperrec"),
         .testTarget(name: "AlbumFeatureTests", dependencies: ["AlbumFeature"], path: "test/album"),
         .testTarget(name: "NotesFeatureTests", dependencies: ["NotesFeature"], path: "test/notes"),
+        .testTarget(name: "BookFeatureTests", dependencies: ["BookFeature"], path: "test/books"),
         .testTarget(name: "TravelFeatureTests", dependencies: ["TravelFeature"], path: "test/travel",
                     swiftSettings: [.swiftLanguageMode(.v5)]),
     ]

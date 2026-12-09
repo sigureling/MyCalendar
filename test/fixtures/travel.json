@@ -1,0 +1,176 @@
+{
+  "places": [
+    {
+      "address": "London, England",
+      "countryCode": "GB",
+      "id": "7D11078C-6B3F-5480-865F-45BF265F1570",
+      "latitude": 51.5074,
+      "longitude": -0.1278,
+      "name": "London",
+      "region": "England"
+    },
+    {
+      "address": "Edinburgh, Scotland",
+      "countryCode": "GB",
+      "id": "EE2658D7-CD4D-50A2-B1B2-6B4F697A41F5",
+      "latitude": 55.9533,
+      "longitude": -3.1883,
+      "name": "Edinburgh",
+      "region": "Scotland"
+    },
+    {
+      "address": "Paris, France",
+      "countryCode": "FR",
+      "id": "5CBA73AA-A144-5F44-B6DA-73A255520108",
+      "latitude": 48.8566,
+      "longitude": 2.3522,
+      "name": "Paris"
+    },
+    {
+      "address": "Amsterdam, Netherlands",
+      "countryCode": "NL",
+      "id": "5A671E98-70D0-551C-AD5D-3097EFBD4C1B",
+      "latitude": 52.3676,
+      "longitude": 4.9041,
+      "name": "Amsterdam"
+    },
+    {
+      "address": "Prague, Czechia",
+      "countryCode": "CZ",
+      "id": "7CF35E47-5208-5512-8213-9C115F1320EC",
+      "latitude": 50.0755,
+      "longitude": 14.4378,
+      "name": "Prague"
+    },
+    {
+      "address": "Bath, England",
+      "countryCode": "GB",
+      "id": "9235E29B-BBE6-5F55-B7CC-BE69AF95ADAB",
+      "latitude": 51.3811,
+      "longitude": -2.359,
+      "name": "Bath",
+      "region": "England"
+    },
+    {
+      "address": "Vienna, Austria",
+      "countryCode": "AT",
+      "id": "15C86949-4C9F-57F8-9D65-AB990EA226FE",
+      "latitude": 48.2082,
+      "longitude": 16.3738,
+      "name": "Vienna"
+    },
+    {
+      "address": "Florence, Italy",
+      "countryCode": "IT",
+      "id": "F0FF7F5D-4A2E-51CD-BA73-45B153078499",
+      "latitude": 43.7696,
+      "longitude": 11.2558,
+      "name": "Florence"
+    }
+  ],
+  "trips": [
+    {
+      "endDate": "2027-05-13",
+      "id": "B7C9EE17-F9F4-58F9-8553-DE391D9F2538",
+      "lodging": {
+        "0": "The Hoxton, Holborn",
+        "1": "The Hoxton, Holborn",
+        "2": "The Hoxton, Holborn",
+        "3": "Edinburgh Old Town 公寓",
+        "4": "Edinburgh Old Town 公寓",
+        "6": "Hôtel des Grands Boulevards"
+      },
+      "name": "英国与欧洲之旅",
+      "segments": [
+        {
+          "fromStopID": "F7BC703D-92D0-50B2-9139-C8A1A4576242",
+          "mode": "train",
+          "notes": "LNER 国王十字站出发，约 4.5 小时",
+          "toStopID": "93680688-AEA0-5884-87B0-F6CA486DD5FF"
+        },
+        {
+          "fromStopID": "93680688-AEA0-5884-87B0-F6CA486DD5FF",
+          "mode": "flight",
+          "notes": "EDI → CDG",
+          "toStopID": "EECF6F7D-C568-5D93-B2E0-4D782DC1F814"
+        },
+        {
+          "fromStopID": "EECF6F7D-C568-5D93-B2E0-4D782DC1F814",
+          "mode": "train",
+          "notes": "Eurostar",
+          "toStopID": "79E0E742-68B7-57C8-9FB8-286F637FAF6F"
+        }
+      ],
+      "startDate": "2027-05-01",
+      "stops": [
+        {
+          "id": "F7BC703D-92D0-50B2-9139-C8A1A4576242",
+          "nights": 3,
+          "notes": "大英博物馆、泰特现代美术馆\n周六去 Borough Market\n住 The Hoxton, Holborn",
+          "placeID": "7D11078C-6B3F-5480-865F-45BF265F1570"
+        },
+        {
+          "id": "93680688-AEA0-5884-87B0-F6CA486DD5FF",
+          "nights": 2,
+          "notes": "爱丁堡城堡、亚瑟王座（往返约 2 小时）\n带防风外套",
+          "placeID": "EE2658D7-CD4D-50A2-B1B2-6B4F697A41F5"
+        },
+        {
+          "id": "EECF6F7D-C568-5D93-B2E0-4D782DC1F814",
+          "nights": 3,
+          "notes": "住 Le Marais 民宿",
+          "placeID": "5CBA73AA-A144-5F44-B6DA-73A255520108"
+        },
+        {
+          "id": "79E0E742-68B7-57C8-9FB8-286F637FAF6F",
+          "nights": 2,
+          "notes": "梵高博物馆需提前订票",
+          "placeID": "5A671E98-70D0-551C-AD5D-3097EFBD4C1B"
+        },
+        {
+          "id": "A2F6CE14-11B2-5066-B66A-02BEF29DE502",
+          "nights": 1,
+          "placeID": "7CF35E47-5208-5512-8213-9C115F1320EC"
+        }
+      ]
+    },
+    {
+      "endDate": "2027-03-14",
+      "id": "C20E2615-80F2-5E7A-8FA9-4A6025401BF5",
+      "name": "伦敦周末",
+      "segments": [
+        {
+          "fromStopID": "F0625DB9-6563-54F9-9067-B435F249C5E1",
+          "mode": "train",
+          "notes": "GWR 帕丁顿出发",
+          "toStopID": "8382C0CA-6F29-541D-9B1E-FFE3273D72FE"
+        },
+        {
+          "fromStopID": "8382C0CA-6F29-541D-9B1E-FFE3273D72FE",
+          "mode": "train",
+          "toStopID": "A686ED8F-2A1E-5C55-9AA7-52951C67EFDF"
+        }
+      ],
+      "startDate": "2027-03-12",
+      "stops": [
+        {
+          "id": "F0625DB9-6563-54F9-9067-B435F249C5E1",
+          "nights": 1,
+          "notes": "住朋友家",
+          "placeID": "7D11078C-6B3F-5480-865F-45BF265F1570"
+        },
+        {
+          "id": "8382C0CA-6F29-541D-9B1E-FFE3273D72FE",
+          "nights": 0,
+          "notes": "一下午：罗马浴场、皇家新月楼",
+          "placeID": "9235E29B-BBE6-5F55-B7CC-BE69AF95ADAB"
+        },
+        {
+          "id": "A686ED8F-2A1E-5C55-9AA7-52951C67EFDF",
+          "nights": 1,
+          "placeID": "7D11078C-6B3F-5480-865F-45BF265F1570"
+        }
+      ]
+    }
+  ]
+}

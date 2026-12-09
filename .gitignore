@@ -1,16 +1,17 @@
-# 构建产物与运行时数据不进 git（数据安全靠 backups/ 每日快照，见 AGENTS.md）
+# 构建产物
 .build/
+.swiftpm/
 MyCalendar.app/
+*.png
+
+# 运行时真实数据（数据安全靠 backups/ 每日快照，见 AGENTS.md）
 data/
 backups/
-*.png
-.DS_Store
-.pi/
-
-# 文献模块的真实数据（本地文库）单独存放，不进日历数据
+modules/*
+!modules/PaperRec/
 modules/PaperRec/library/
 
-# 旅行、书房与笔记模块的真实数据
-modules/Travel/
-modules/Books/
-modules/Notes/
+# 本机与工具文件
+.DS_Store
+.claude/
+.pi/

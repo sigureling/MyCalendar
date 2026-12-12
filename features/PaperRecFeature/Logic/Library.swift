@@ -4,7 +4,6 @@ enum Scope: Hashable {
     case recommend
     case online(OnlineSite)
     case folder(String)
-    case note(String)
 }
 
 struct LibraryItem: Identifiable, Hashable {
@@ -132,7 +131,7 @@ struct Library {
     func items(in scope: Scope) -> [LibraryItem] {
         switch scope {
         case .folder(let key): byFolder[key] ?? []
-        case .recommend, .online, .note: []
+        case .recommend, .online: []
         }
     }
 

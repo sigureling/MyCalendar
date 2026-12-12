@@ -4,69 +4,58 @@ import FeatureKit
 
 struct OnlinePane: View {
     @Environment(\.paperTheme) private var theme
-    @ObservedObject var client: PaperRecClient
-    let library: Library
-    let profile: LibraryProfile
+    let arxivIDs: Set<String>
     @ObservedObject var page: WebPage
     let send: (Command) -> Void
-    @State private var importing: Paper?
-
-    struct Paper: Identifiable { let id: String; let title: String }
 
     private var site: OnlineSite { page.site }
+    private var section: OnlineSite.Section? { site.section(of: page.url) }
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            PaneHeader(title: site.name, subtitle: subtitle) {
+                if page.loading { ProgressView().controlSize(.small) }
+                if section == nil, page.url != nil {
+                    Button(action: backToList) { Label("返回列表", systemImage: "chevron.left") }
+                        .buttonStyle(PaperButtonStyle(compact: true))
+                        .help("回到列表")
+                }
+                if site.sections.count > 1 {
+                    Menu {
+                        ForEach(site.sections, id: \.self) { item in
+                            let label = item.code.isEmpty ? item.name : item.name + "  " + item.code
+                            Button { page.view.load(URLRequest(url: item.url)) } label: {
+                                if item == section { Label(label, systemImage: "checkmark") } else { Text(label) }
+                            }
+                        }
+                    } label: {
+                        Label(section?.name ?? "栏目", systemImage: "square.grid.2x2")
+                            .font(theme.captionFont.weight(.medium))
+                            .foregroundStyle(theme.ink)
+                            .padding(.horizontal, 9).padding(.vertical, 4)
+                            .background(theme.surface.opacity(0.85), in: RoundedRectangle(cornerRadius: theme.smallRadius, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: theme.smallRadius, style: .continuous).strokeBorder(theme.line, lineWidth: theme.borderWidth))
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .help("换一个栏目")
+                }
+            }
             if let error = page.loadError {
                 PaperErrorStrip(message: error, retry: { page.reload() }, dismiss: { page.loadError = nil })
             }
             HostedView(view: page.view)
         }
         .onAppear {
-            let importingState = _importing
-            page.onImport = { id, title in importingState.wrappedValue = Paper(id: id, title: title) }
+            page.onImport = { id, title in send(.importArxiv(id: id, title: title, suggested: [])) }
             page.onOpenPDF = { url, title in send(.readPDF(url, title: title)) }
-            page.mark(library.arxivIDs)
+            page.mark(arxivIDs)
         }
         .onDisappear {
             page.onImport = nil
             page.onOpenPDF = nil
         }
-        .onChange(of: library.arxivIDs) { _, ids in page.mark(ids) }
-        .sheet(item: $importing) { paper in
-            CollectionPicker(client: client, library: library, profile: profile, request: .importArxiv(id: paper.id, title: paper.title)) { importing = nil }
-        }
-    }
-
-    private var section: OnlineSite.Section? { site.section(of: page.url) }
-
-    private var header: some View {
-        HStack(alignment: .center, spacing: PaperStyle.s3) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(site.name).font(theme.titleFont).foregroundStyle(theme.ink).lineLimit(1)
-                Text(subtitle).font(theme.captionFont).foregroundStyle(theme.secondaryInk).lineLimit(1).truncationMode(.tail)
-            }
-            Spacer(minLength: PaperStyle.s4)
-            if page.loading { ProgressView().controlSize(.small) }
-            if section == nil, page.url != nil {
-                Button(action: backToList) { Label("返回列表", systemImage: "chevron.left") }.help("回到列表")
-            }
-            if site.sections.count > 1 {
-                Menu {
-                    ForEach(site.sections, id: \.self) { item in
-                        let label = item.code.isEmpty ? item.name : item.name + "  " + item.code
-                        Button { page.view.load(URLRequest(url: item.url)) } label: {
-                            if item == section { Label(label, systemImage: "checkmark") } else { Text(label) }
-                        }
-                    }
-                } label: {
-                    Label("栏目", systemImage: "square.grid.2x2")
-                }
-                .fixedSize().help("换一个栏目")
-            }
-        }
-        .buttonStyle(.bordered).controlSize(.regular).paneHeader(theme)
+        .onChange(of: arxivIDs) { _, ids in page.mark(ids) }
     }
 
     private func backToList() {

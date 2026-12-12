@@ -1,7 +1,6 @@
 import SwiftUI
 import AppKit
 import FeatureKit
-import NotesFeature
 
 public struct PaperTheme: Equatable, Sendable {
     public let isDark: Bool
@@ -33,31 +32,27 @@ public struct PaperTheme: Equatable, Sendable {
         self.shadowOpacity = shadowOpacity; self.shadowRadius = shadowRadius; self.shadowOffset = shadowOffset
     }
 
+    var isBrutal: Bool { radius == 0 && borderWidth > 1 }
+    var smallRadius: CGFloat { radius == 0 ? 0 : min(radius, 5) }
+
     public var accent: Color { Color(nsColor: accentColor) }
     public var ink: Color { Color(nsColor: inkColor) }
-    var note: NoteStyle {
-        let design: NSFontDescriptor.SystemDesign = switch titleDesign {
-        case .monospaced: .monospaced
-        case .serif: .serif
-        case .rounded: .rounded
-        default: .default
-        }
-        return NoteStyle(ink: inkColor, accent: accentColor, paper: paperColor, card: cardColor, isDark: isDark,
-                         fontDesign: design, radius: radius, borderWidth: borderWidth)
-    }
-    var reader: ReaderStyle { ReaderStyle(ink: ink, accent: accent, paper: cardColor, wall: canvas, isDark: isDark) }
+    var reader: ReaderStyle { ReaderStyle(ink: ink, accent: accent, paper: cardColor, wall: canvas, isDark: isDark, brutal: isBrutal) }
     var secondaryInk: Color { ink.opacity(0.60) }
+    var faintInk: Color { ink.opacity(0.36) }
     public var canvas: Color { Color(nsColor: paperColor) }
     var surface: Color { Color(nsColor: cardColor) }
     public var shelf: Color { Color(nsColor: shelfColor) }
-    var line: Color { ink.opacity(borderWidth > 1 ? 0.85 : (isDark ? 0.14 : 0.10)) }
-    var wash: Color { accent.opacity(isDark ? 0.22 : 0.12) }
+    var onAccent: Color { Color(nsColor: cardColor) }
+    var line: Color { ink.opacity(borderWidth > 1 ? 0.72 : (isDark ? 0.14 : 0.11)) }
+    var subtleLine: Color { ink.opacity(borderWidth > 1 ? 0.24 : (isDark ? 0.08 : 0.07)) }
+    var wash: Color { accent.opacity(isDark ? 0.22 : 0.11) }
     var hoverWash: Color { ink.opacity(isDark ? 0.08 : 0.05) }
     var shadow: Color { Color.black.opacity(shadowOpacity) }
 
     var sheetTitleFont: Font { .system(size: 17, weight: borderWidth > 1 ? .heavy : .semibold, design: titleDesign) }
-    var titleFont: Font { .system(size: 22, weight: borderWidth > 1 ? .heavy : .semibold, design: titleDesign) }
-    var paperTitleFont: Font { .system(size: 13.5, design: titleDesign == .monospaced ? .monospaced : .serif) }
+    var titleFont: Font { .system(size: 20, weight: borderWidth > 1 ? .heavy : .semibold, design: titleDesign) }
+    var paperTitleFont: Font { .system(size: 13.5, weight: .medium, design: titleDesign == .monospaced ? .monospaced : .serif) }
     var headingFont: Font { .system(size: 11, weight: .semibold, design: bodyDesign) }
     var bodyFont: Font { .system(size: 13, design: bodyDesign) }
     var captionFont: Font { .system(size: 11, design: bodyDesign) }
@@ -99,7 +94,93 @@ enum PaperStyle {
     static func branch(_ path: String) -> Color { palette[Naming.tint(path, slots: palette.count)] }
 
     static let s1: CGFloat = 4, s2: CGFloat = 8, s3: CGFloat = 12, s4: CGFloat = 16, s6: CGFloat = 24
-    static let titlebar: CGFloat = 38
+    static let titlebar: CGFloat = 40
+    static let lights: CGFloat = 78
+}
+
+struct PaneHeader<Actions: View>: View {
+    @Environment(\.paperTheme) private var theme
+    let title: String
+    var subtitle = ""
+    @ViewBuilder var actions: () -> Actions
+
+    var body: some View {
+        HStack(alignment: .center, spacing: PaperStyle.s3) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(theme.titleFont).foregroundStyle(theme.ink).lineLimit(1)
+                if !subtitle.isEmpty {
+                    Text(subtitle).font(theme.captionFont).foregroundStyle(theme.secondaryInk).lineLimit(1).truncationMode(.middle)
+                }
+            }
+            Spacer(minLength: PaperStyle.s4)
+            HStack(spacing: 6) {
+                actions()
+            }
+        }
+        .padding(.horizontal, PaperStyle.s6).padding(.vertical, 14)
+        .background(theme.canvas)
+        .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: theme.borderWidth) }
+    }
+}
+
+struct PaperButtonStyle: ButtonStyle {
+    @Environment(\.paperTheme) private var theme
+    @Environment(\.isEnabled) private var enabled
+    var prominent = false
+    var compact = false
+    @State private var hovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: theme.smallRadius, style: .continuous)
+        let bg: Color = if prominent {
+            theme.accent.opacity(configuration.isPressed ? 0.85 : (hovered ? 0.92 : 1))
+        } else if configuration.isPressed {
+            theme.hoverWash
+        } else {
+            theme.surface.opacity(hovered ? 1 : 0.85)
+        }
+        let border: Color = prominent ? theme.accent : (hovered ? theme.ink.opacity(0.32) : theme.line)
+        configuration.label
+            .font(compact ? theme.captionFont.weight(.medium) : theme.bodyFont.weight(.medium))
+            .foregroundStyle(prominent ? theme.onAccent : theme.ink)
+            .padding(.horizontal, compact ? 9 : 11)
+            .padding(.vertical, compact ? 4 : 5.5)
+            .background(bg, in: shape)
+            .overlay(shape.strokeBorder(border, lineWidth: theme.borderWidth))
+            .opacity(enabled ? 1 : 0.45)
+            .contentShape(shape)
+            .onHover { hovered = $0 }
+            .animation(.easeOut(duration: 0.12), value: hovered)
+    }
+}
+
+struct PaperIconButton: View {
+    @Environment(\.paperTheme) private var theme
+    let symbol: String
+    let help: String
+    var destructive = false
+    var size: CGFloat = 26
+    let action: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: theme.smallRadius, style: .continuous)
+        let fg: Color = hovered ? (destructive ? theme.accent : theme.ink) : theme.secondaryInk
+        let bg: Color = hovered ? (destructive ? theme.wash : theme.hoverWash) : .clear
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(fg)
+                .frame(width: size, height: size)
+                .background(bg, in: shape)
+                .overlay(shape.strokeBorder(hovered && theme.isBrutal ? theme.line : .clear, lineWidth: theme.borderWidth))
+                .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .animation(.easeOut(duration: 0.12), value: hovered)
+        .help(help)
+    }
 }
 
 struct PaperErrorStrip: View {
@@ -111,12 +192,11 @@ struct PaperErrorStrip: View {
     var body: some View {
         HStack(spacing: PaperStyle.s2) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-            Text(message).font(theme.captionFont).textSelection(.enabled).lineLimit(2)
+            Text(message).font(theme.captionFont).foregroundStyle(theme.ink).textSelection(.enabled).lineLimit(2)
             Spacer()
-            if let retry { Button("重试", action: retry).controlSize(.small) }
+            if let retry { Button("重试", action: retry).buttonStyle(PaperButtonStyle(compact: true)) }
             if let dismiss {
-                Button(action: dismiss) { Image(systemName: "xmark").font(.system(size: 10, weight: .semibold)) }
-                    .buttonStyle(.borderless).help("关闭")
+                PaperIconButton(symbol: "xmark", help: "关闭", size: 22, action: dismiss)
             }
         }
         .padding(.horizontal, PaperStyle.s6).padding(.vertical, PaperStyle.s2).background(Color.orange.opacity(0.10))
@@ -129,15 +209,17 @@ extension View {
         background(theme.surface, in: RoundedRectangle(cornerRadius: theme.radius))
             .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(theme.line, lineWidth: theme.borderWidth))
     }
-
-    func paneHeader(_ theme: PaperTheme) -> some View {
-        padding(.horizontal, PaperStyle.s6).padding(.top, PaperStyle.titlebar - 10).padding(.bottom, PaperStyle.s3)
-            .background(theme.canvas).overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: theme.borderWidth) }
-    }
-
 }
 
 struct BranchDot: View {
     let path: String
     var body: some View { Circle().fill(PaperStyle.branch(path)).frame(width: 7, height: 7) }
+}
+
+struct Count: View {
+    @Environment(\.paperTheme) private var theme
+    let value: Int
+    var body: some View {
+        if value > 0 { Text(value.formatted()).font(theme.monoCaptionFont).foregroundStyle(theme.secondaryInk) }
+    }
 }

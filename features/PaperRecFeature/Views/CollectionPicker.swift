@@ -46,8 +46,8 @@ struct CollectionPicker: View {
                 if client.busy != nil { ProgressView().controlSize(.small) }
                 if let error = client.error, client.busy == nil { Text(error).font(theme.captionFont).foregroundStyle(.red).lineLimit(2) }
                 Spacer()
-                Button("取消", action: close).keyboardShortcut(.cancelAction)
-                Button(verb) { commit() }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).disabled(chosen.isEmpty || client.busy != nil)
+                Button("取消", action: close).buttonStyle(PaperButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(verb) { commit() }.buttonStyle(PaperButtonStyle(prominent: true)).keyboardShortcut(.defaultAction).disabled(chosen.isEmpty || client.busy != nil)
             }
         }
         .padding(PaperStyle.s6).frame(width: 520, height: 560).background(theme.canvas).onAppear {
@@ -71,7 +71,7 @@ struct CollectionPicker: View {
     private func row(_ key: String, depth: Int, hint: String? = nil, hoverKey: String) -> some View {
         let disabled = policy.excluded.contains(key), picked = chosen.contains(key)
         let folder = library.folders[key]
-        let corner = theme.radius == 0 ? 0 : min(theme.radius, 6)
+        let corner = theme.smallRadius
         return Button {
             if policy.multiple { if picked { chosen.remove(key) } else { chosen.insert(key) } } else { chosen = [key] }
         } label: {

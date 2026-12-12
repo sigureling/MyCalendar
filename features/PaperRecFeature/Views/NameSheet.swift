@@ -33,8 +33,8 @@ struct NameSheet: View {
             HStack {
                 if client.busy != nil { ProgressView().controlSize(.small) }
                 Spacer()
-                Button("取消", action: close).keyboardShortcut(.cancelAction)
-                Button(verb) { commit() }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
+                Button("取消", action: close).buttonStyle(PaperButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(verb) { commit() }.buttonStyle(PaperButtonStyle(prominent: true)).keyboardShortcut(.defaultAction)
                     .disabled(problem != nil || client.busy != nil || trimmed == original)
             }
         }

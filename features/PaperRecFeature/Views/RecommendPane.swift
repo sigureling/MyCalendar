@@ -67,7 +67,13 @@ struct RecommendPane: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            PaneHeader(title: "今日推荐", subtitle: subtitle) {
+                Button { Task { await feed.refresh() } } label: { Label("刷新", systemImage: "arrow.clockwise") }
+                    .buttonStyle(PaperButtonStyle(compact: true))
+                    .disabled(feed.loading)
+                    .keyboardShortcut("r", modifiers: .command)
+                    .help("刷新（⌘R）")
+            }
             if let error = feed.error {
                 PaperErrorStrip(message: error, retry: { Task { await feed.refresh() } })
             }
@@ -78,20 +84,9 @@ struct RecommendPane: View {
         .task(id: feed.rankKey(library)) { feed.rankIfNeeded(profile: profile, library: library) }
     }
 
-    private var header: some View {
-        HStack(alignment: .center, spacing: PaperStyle.s3) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("今日推荐").font(theme.titleFont).foregroundStyle(theme.ink).lineLimit(1)
-                if !feed.rankedHot.isEmpty || !feed.rankedArxiv.isEmpty {
-                    Text("Hugging Face 热门 \(feed.rankedHot.count) 篇 · arXiv \(feed.rankedArxiv.count) 篇 · 结合 \(library.folders.count) 个分类排序")
-                        .font(theme.captionFont).foregroundStyle(theme.secondaryInk).lineLimit(1)
-                }
-            }
-            Spacer(minLength: PaperStyle.s4)
-            Button { Task { await feed.refresh() } } label: { Label("刷新", systemImage: "arrow.clockwise") }
-                .disabled(feed.loading).keyboardShortcut("r", modifiers: .command).help("刷新（⌘R）")
-        }
-        .buttonStyle(.bordered).controlSize(.regular).paneHeader(theme)
+    private var subtitle: String {
+        guard !feed.rankedHot.isEmpty || !feed.rankedArxiv.isEmpty else { return "" }
+        return "Hugging Face 热门 \(feed.rankedHot.count) 篇 · arXiv \(feed.rankedArxiv.count) 篇 · 结合 \(library.folders.count) 个分类排序"
     }
 
     @ViewBuilder private var content: some View {
@@ -105,23 +100,27 @@ struct RecommendPane: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: PaperStyle.s3) {
                     if !feed.rankedHot.isEmpty {
-                        sectionTitle("Hugging Face 热门")
+                        sectionTitle("Hugging Face 热门", count: feed.rankedHot.count)
                         cards(feed.rankedHot)
                     }
                     if !feed.rankedArxiv.isEmpty {
-                        sectionTitle("arXiv")
+                        sectionTitle("arXiv", count: feed.rankedArxiv.count)
                         cards(feed.rankedArxiv)
                     }
                 }
+                .frame(maxWidth: 880, alignment: .leading)
                 .padding(.horizontal, PaperStyle.s6).padding(.vertical, PaperStyle.s4)
+                .frame(maxWidth: .infinity)
             }
         }
     }
-}
 
-extension RecommendPane {
-    private func sectionTitle(_ title: String) -> some View {
-        Text(title).font(theme.captionFont.weight(.semibold)).foregroundStyle(theme.secondaryInk).padding(.top, PaperStyle.s2)
+    private func sectionTitle(_ title: String, count: Int) -> some View {
+        HStack(spacing: 6) {
+            Text(title).font(theme.headingFont).tracking(0.6).foregroundStyle(theme.secondaryInk)
+            Count(value: count)
+        }
+        .padding(.top, PaperStyle.s2)
     }
 
     private func cards(_ recs: [RecommendedPaper]) -> some View {
@@ -150,8 +149,9 @@ private struct RecommendCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         if !rec.entry.primaryCategory.isEmpty {
-                            Text(rec.entry.primaryCategory).font(theme.monoCaptionFont).foregroundStyle(theme.accent).padding(.horizontal, 6).padding(.vertical, 2)
-                                .background(theme.wash, in: RoundedRectangle(cornerRadius: theme.radius == 0 ? 0 : max(3, theme.radius * 0.6)))
+                            Text(rec.entry.primaryCategory).font(theme.monoCaptionFont).foregroundStyle(theme.accent)
+                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                .background(theme.wash, in: RoundedRectangle(cornerRadius: theme.smallRadius))
                         }
                         if let upvotes = rec.entry.upvotes {
                             Label("\(upvotes)", systemImage: "arrowtriangle.up.fill").font(theme.monoCaptionFont).foregroundStyle(theme.accent)
@@ -163,7 +163,7 @@ private struct RecommendCard: View {
                             Label("高相关", systemImage: "sparkles").font(theme.captionFont.weight(.semibold)).foregroundStyle(theme.accent)
                         }
                     }
-                    Text(rec.paper.title).font(.system(size: 15.5, weight: .semibold, design: theme.titleDesign))
+                    Text(rec.paper.title).font(.system(size: 15, weight: .semibold, design: theme.titleDesign))
                         .foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
@@ -183,10 +183,17 @@ private struct RecommendCard: View {
 
             footer
         }
-        .padding(PaperStyle.s4).background {
+        .padding(PaperStyle.s4)
+        .background {
             shape.fill(theme.surface).shadow(color: theme.shadow, radius: theme.shadowRadius, x: theme.shadowOffset.width, y: theme.shadowOffset.height)
         }
-        .overlay(shape.strokeBorder(hovered ? theme.accent.opacity(0.55) : theme.line, lineWidth: theme.borderWidth)).onHover { hovered = $0 }
+        .overlay(alignment: .leading) {
+            if highMatch {
+                Rectangle().fill(theme.accent).frame(width: 3).padding(.vertical, theme.cardRadius == 0 ? 0 : 8)
+            }
+        }
+        .overlay(shape.strokeBorder(hovered ? theme.accent.opacity(0.55) : theme.line, lineWidth: theme.borderWidth))
+        .onHover { hovered = $0 }
     }
 
     @ViewBuilder private var actionArea: some View {
@@ -194,26 +201,24 @@ private struct RecommendCard: View {
         HStack(spacing: 6) {
             if rec.inLibrary {
                 Button(action: choose) { Label("已在文库", systemImage: "checkmark") }
-                    .buttonStyle(.bordered).help("已在文库中")
+                    .buttonStyle(PaperButtonStyle(compact: true)).help("已在文库中")
             } else if let top = rec.suggestions.first {
                 Button {
                     send(.quickImportArxiv(id: rec.id, title: rec.paper.title, folderKey: top.folderID))
                 } label: {
                     Label("导入「\(top.name)」", systemImage: "tray.and.arrow.down")
                 }
-                .buttonStyle(.borderedProminent).help("一键导入到推荐分类“\(top.path)”")
-                Button(action: choose) { Image(systemName: "ellipsis") }
-                    .buttonStyle(.bordered).help("选择其他分类导入…")
+                .buttonStyle(PaperButtonStyle(prominent: true, compact: true)).help("一键导入到推荐分类“\(top.path)”")
+                PaperIconButton(symbol: "ellipsis", help: "选择其他分类导入…", size: 24, action: choose)
             } else {
                 Button(action: choose) { Label("导入", systemImage: "plus") }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(PaperButtonStyle(prominent: true, compact: true))
             }
         }
-        .controlSize(.small)
     }
 
     private var footer: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             if !rec.matchedTerms.isEmpty {
                 Text("相关词：" + rec.matchedTerms.joined(separator: " · ")).font(theme.captionFont).foregroundStyle(theme.secondaryInk)
             }

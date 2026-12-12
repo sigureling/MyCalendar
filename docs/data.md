@@ -40,13 +40,6 @@ JSON 均为 UTF-8、缩进、键排序、不转义斜杠，不进 git。
 - `library.sqlite`（结构版本 5）：`papers`（`id`、`title`、`authors`、`date`、`arxiv`、`pdf`、`added`）、`folders`（同父下名称唯一）、`memberships`（外键级联删除）。
 - `files/<md5>.pdf` 按内容去重；`trash/<id>.pdf` 为删除的 PDF；`.lock` 单实例锁。
 
-## 科研 · 笔记 `modules/Notes/`
-
-- `pages/<标题>.md` 一页一个 Markdown 文件；子页面放在同名文件夹 `pages/<标题>/` 里。改名、移动时连带移动子页面并改写各页里的相对链接。
-- 格式为 GFM：标题、列表（子块缩进 4 空格）、`- [ ]` 待办、`>` 引用、围栏代码、`---`、表格（首行为表头）、`![](…)` 图片；扩展：折叠 `<details [open]><summary>…</summary> … </details>`，提示 `<aside>图标 文字</aside>`，下划线 `<u>`，块内换行 `<br>`，空段落 `<br>`；单独一行指向 `.pdf` 的链接为 PDF 卡片，指向 `.md` 的为子页面链接。
-- `assets/<uuid>.<扩展名>` 存拖入或粘贴的图片、PDF 副本。`order.json` 仅记多于一项的层顺序（父路径 → 名字数组），缺失或无法解析时按名字排序。
-- 编辑停 0.5 秒写盘，切页、关窗、退出立即写盘；删除页面移到系统废纸篓。
-
 ## 书房 `modules/Books/`
 
 - `shelf.json`：`books[]` 含 `id`、`title`、可选 `author`、`pages`（总页数）、`addedAt`、可选 `openedAt`、可选 `page`（从 0 起，未读省略）；日期 ISO 8601。

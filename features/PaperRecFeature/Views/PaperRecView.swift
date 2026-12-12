@@ -1,8 +1,6 @@
 import SwiftUI
 import AppKit
-import UniformTypeIdentifiers
 import FeatureKit
-import NotesFeature
 
 enum Command {
     case newCollection(parent: String?)
@@ -27,21 +25,22 @@ struct PaperRecView: View {
     @StateObject private var recommendFeed = RecommendFeed()
     @State private var library = Library()
     @State private var profile = LibraryProfile(library: Library())
-    @State private var scope: Scope?
+    @State private var mode: ResearchMode = .notes
+    @State private var scope: Scope = .recommend
+    @State private var expanded: Set<String> = []
+    @State private var sidebarOpen = true
+    @State private var sidebarWidth: CGFloat = 236
     @State private var sheet: Sheet?
     @State private var confirm: Confirmation?
     @State private var reading: PDFReading?
     @State private var loadingPDF: String?
-    @State private var mode = SidebarMode.notes
-    @State private var lastNote: String?
-    @State private var lastPaper = Scope.recommend
     @State private var failure: String?
     let shelf: OnlineShelf
-    let notes: Notes
+    let notion: NotionPage
 
-    init(client: PaperRecClient, notes: Notes, shelf: OnlineShelf, styleState: PaperStyleState) {
+    init(client: PaperRecClient, notion: NotionPage, shelf: OnlineShelf, styleState: PaperStyleState) {
         self.client = client
-        self.notes = notes
+        self.notion = notion
         self.shelf = shelf
         self.styleState = styleState
     }
@@ -49,7 +48,7 @@ struct PaperRecView: View {
     var body: some View {
         let theme = styleState.theme
         ZStack {
-            library(theme)
+            workspace(theme)
             if let reading {
                 PDFReaderView(reading: reading, style: theme.reader, back: "科研").id(ObjectIdentifier(reading))
                     .transition(.opacity.combined(with: .scale(scale: 0.985)))
@@ -73,38 +72,22 @@ struct PaperRecView: View {
         .alert(failure ?? "", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {}
     }
 
-    private func library(_ theme: PaperTheme) -> some View {
-        NavigationSplitView {
-            Sidebar(library: library, notes: notes, scope: $scope, mode: Binding(get: { mode }, set: switchMode), send: send).navigationSplitViewColumnWidth(min: 220, ideal: 254, max: 340)
-        } detail: {
-            VStack(spacing: 0) {
-                if case .note(let path) = scope, notes.store.tree.contains(path) {
-                    NotePageView(notes: notes, path: path, style: theme.note, open: { scope = .note($0) }, read: { url, title in Task { await read(url, title: title) } })
-                } else if mode == .notes {
-                    ContentUnavailableView("还没有页面", systemImage: "doc.text").frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if case .recommend = scope {
-                    RecommendPane(library: library, profile: profile, feed: recommendFeed, send: send)
-                } else if case .online(let site) = scope {
-                    OnlinePane(client: client, library: library, profile: profile, page: shelf.page(for: site), send: send).id(site.id)
-                } else if client.ready, let scope {
-                    ItemsPane(client: client, library: library, profile: profile, scope: scope, send: send)
-                } else if client.ready {
-                    ContentUnavailableView(library.roots.isEmpty ? "还没有分类" : "选择一个分类", systemImage: "folder").frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    ContentUnavailableView(client.error == nil ? "正在加载论文库…" : "论文库暂时无法打开", systemImage: "books.vertical").frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-            .background(theme.canvas)
-        }
-        .toolbar(removing: .sidebarToggle).ignoresSafeArea().tint(theme.accent).environment(\.paperTheme, theme)
-        .preferredColorScheme(theme.isDark ? .dark : .light).onAppear { if scope == nil { switchMode(.notes) }; reload() }
-        .onChange(of: scope) { _, now in
-            switch now {
-            case .note(let path): lastNote = path; mode = .notes
-            case .some(let other): lastPaper = other; mode = .papers
-            case nil: break
+    private func workspace(_ theme: PaperTheme) -> some View {
+        VStack(spacing: 0) {
+            topBar(theme)
+            if mode == .notes {
+                HostedView(view: notion.view)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                papers(theme)
             }
         }
+        .background(theme.canvas)
+        .ignoresSafeArea()
+        .tint(theme.accent)
+        .environment(\.paperTheme, theme)
+        .preferredColorScheme(theme.isDark ? .dark : .light)
+        .onAppear(perform: reload)
         .onChange(of: client.ready) { _, ready in if ready { reload() } }
         .onChange(of: client.revision) { _, _ in reload() }
         .sheet(item: $sheet) { sheet in
@@ -118,11 +101,58 @@ struct PaperRecView: View {
         } message: { request in Text(request.detail) }
     }
 
-    private func switchMode(_ next: SidebarMode) {
-        mode = next
-        if next == .papers { scope = lastPaper; return }
-        let tree = notes.store.tree
-        scope = (lastNote.flatMap { tree.contains($0) ? $0 : nil } ?? tree.kids("").first).map(Scope.note)
+    private func topBar(_ theme: PaperTheme) -> some View {
+        ZStack {
+            HStack(spacing: PaperStyle.s2) {
+                Spacer(minLength: 0)
+                if let busy = client.busy {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.mini)
+                        Text(busy).font(theme.captionFont).foregroundStyle(theme.secondaryInk).lineLimit(1)
+                    }
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(theme.surface, in: RoundedRectangle(cornerRadius: theme.smallRadius))
+                    .overlay(RoundedRectangle(cornerRadius: theme.smallRadius).strokeBorder(theme.line, lineWidth: theme.borderWidth))
+                }
+            }
+            .padding(.leading, PaperStyle.lights).padding(.trailing, PaperStyle.s3)
+
+            ModeSwitch(mode: $mode)
+        }
+        .frame(height: PaperStyle.titlebar)
+        .background(theme.shelf)
+        .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: theme.borderWidth) }
+    }
+
+    private func papers(_ theme: PaperTheme) -> some View {
+        HStack(spacing: 0) {
+            Sidebar(library: library, scope: $scope, expanded: $expanded, open: $sidebarOpen, send: send)
+                .frame(width: sidebarOpen ? sidebarWidth : 42)
+            if sidebarOpen {
+                SidebarDivider(width: $sidebarWidth, range: 190...340)
+            } else {
+                Rectangle().fill(theme.line).frame(width: theme.borderWidth)
+            }
+            detail(theme)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(theme.canvas)
+        }
+    }
+
+    @ViewBuilder private func detail(_ theme: PaperTheme) -> some View {
+        switch scope {
+        case .recommend:
+            RecommendPane(library: library, profile: profile, feed: recommendFeed, send: send)
+        case .online(let site):
+            OnlinePane(arxivIDs: library.arxivIDs, page: shelf.page(for: site), send: send).id(site.id)
+        case .folder(let key):
+            if client.ready {
+                ItemsPane(client: client, library: library, profile: profile, folderKey: key, send: send)
+            } else {
+                ContentUnavailableView(client.error == nil ? "正在加载论文库…" : "论文库暂时无法打开", systemImage: "books.vertical")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
     }
 
     private func reload() {
@@ -130,7 +160,9 @@ struct PaperRecView: View {
             guard let answer = try? await client.call(.library) else { return }
             library = Library(answer)
             profile = LibraryProfile(library: library)
-            if case .folder(let key) = scope, library.folders[key] == nil { scope = library.roots.first.map(Scope.folder) ?? .recommend }
+            if case .folder(let key) = scope, library.folders[key] == nil {
+                scope = library.roots.first.map(Scope.folder) ?? .recommend
+            }
         }
     }
 

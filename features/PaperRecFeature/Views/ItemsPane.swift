@@ -49,12 +49,11 @@ struct ItemsPane: View {
                         ForEach(rows) { item in
                             PaperRow(
                                 item: item,
-                                library: library,
-                                folderKey: folderKey,
                                 selected: selection.contains(item.id),
                                 onTap: { tap(item) }
                             )
                             .draggable(dragPayload(for: item))
+                            .dropDestination(for: String.self) { payload, _ in drop(payload, before: item.id) }
                         }
                     }
                     .padding(.bottom, PaperStyle.s6)
@@ -107,6 +106,14 @@ struct ItemsPane: View {
         }
     }
 
+    private func drop(_ payload: [String], before target: String) -> Bool {
+        let ids = rows.map(\.id)
+        let order = Library.reordered(ids, moving: payload.flatMap { $0.split(separator: "\n").map(String.init) }, before: target)
+        guard order != ids else { return false }
+        send(.reorder(order, in: folderKey))
+        return true
+    }
+
     private func dragPayload(for item: LibraryItem) -> String {
         if selection.contains(item.id), selection.count > 1 {
             return rows.map(\.id).filter(selection.contains).joined(separator: "\n")
@@ -115,11 +122,11 @@ struct ItemsPane: View {
     }
 
     @ViewBuilder private var folderActions: some View {
-        PaperIconButton(symbol: "folder.badge.plus", help: "新建子分类") { send(.newCollection(parent: folderKey)) }
-        PaperIconButton(symbol: "pencil", help: "重命名分类") { send(.rename(folderKey)) }
-        PaperIconButton(symbol: "folder", help: "移到…") { send(.moveCollection(folderKey)) }
-        PaperIconButton(symbol: "arrow.triangle.merge", help: "合并到…") { send(.merge(folderKey)) }
-        PaperIconButton(symbol: "trash", help: "分类移入回收站", destructive: true) { send(.trashCollections([folderKey])) }
+        PaperIconButton(symbol: "folder.badge.plus", help: "新建子分类", label: "新建子分类", size: 30) { send(.newCollection(parent: folderKey)) }
+        PaperIconButton(symbol: "pencil.line", help: "重命名分类", label: "重命名", size: 30) { send(.rename(folderKey)) }
+        PaperIconButton(symbol: "arrow.turn.up.right", help: "移动分类", label: "移动", size: 30) { send(.moveCollection(folderKey)) }
+        PaperIconButton(symbol: "arrow.merge", help: "合并分类", label: "合并", size: 30) { send(.merge(folderKey)) }
+        PaperIconButton(symbol: "trash", help: "删除分类", label: "删除", destructive: true, size: 30) { send(.deleteCollections([folderKey])) }
     }
 
     @ViewBuilder private var itemActions: some View {
@@ -138,78 +145,55 @@ struct ItemsPane: View {
         .background(theme.wash, in: RoundedRectangle(cornerRadius: theme.smallRadius))
 
         if ordered.count == 1, let item = ordered.first {
-            ForEach(profile.suggestFolders(title: item.title, authors: item.authors, excluding: Set(item.collections), limit: 2)) { match in
-                Button { send(.dropItems([item.id], to: match.folderID, from: folderKey)) } label: {
+            ForEach(profile.suggestFolders(title: item.title, authors: item.authors, excluding: [item.folder], limit: 2)) { match in
+                Button { send(.dropItems([item.id], to: match.folderID)) } label: {
                     Label(match.name, systemImage: "sparkles")
                 }
                 .buttonStyle(PaperButtonStyle(compact: true))
                 .help("智能归入“\(match.name)”")
             }
         }
-        PaperIconButton(symbol: "folder.badge.plus", help: "添加到分类…") { send(.addItems(itemIDs)) }
-        PaperIconButton(symbol: "folder", help: "移到分类…") { send(.moveItems(itemIDs, from: folderKey)) }
-        PaperIconButton(symbol: "folder.badge.minus", help: "移出当前分类（⌘⌫）") { send(.removeItems(itemIDs, from: folderKey)) }
+        PaperIconButton(symbol: "arrow.turn.up.right", help: "移到分类", label: "移动", size: 30) { send(.moveItems(itemIDs)) }
+        PaperIconButton(symbol: "trash", help: "删除文献（⌘⌫）", label: "删除 ⌘⌫", destructive: true, size: 30) { send(.deleteItems(itemIDs)) }
             .keyboardShortcut(.delete, modifiers: .command)
-        PaperIconButton(symbol: "trash", help: "文献移入回收站", destructive: true) { send(.trashItems(itemIDs)) }
     }
 }
 
 private struct PaperRow: View {
     @Environment(\.paperTheme) private var theme
     let item: LibraryItem
-    let library: Library
-    let folderKey: String
     let selected: Bool
     let onTap: () -> Void
     @State private var hovered = false
 
     var body: some View {
-        let otherFolders = item.collections.filter { library.folders[$0] != nil && $0 != folderKey }
-        let hasMeta = !item.firstAuthor.isEmpty || !item.yearText.isEmpty || !otherFolders.isEmpty
-        HStack(alignment: .center, spacing: PaperStyle.s4) {
-            VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: PaperStyle.s4) {
                 Text(item.title)
                     .font(theme.paperTitleFont)
                     .foregroundStyle(theme.ink)
+                    .lineSpacing(3)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .help(item.title)
-                if hasMeta {
-                    HStack(spacing: 8) {
-                        if !item.firstAuthor.isEmpty {
-                            Text(item.firstAuthor)
-                                .font(theme.captionFont)
-                                .foregroundStyle(theme.secondaryInk)
-                                .lineLimit(1)
-                        }
-                        if !item.yearText.isEmpty {
-                            Text(item.yearText)
-                                .font(theme.monoCaptionFont)
-                                .foregroundStyle(theme.secondaryInk)
-                        }
-                        FolderChips(keys: otherFolders, library: library)
-                    }
+                Spacer(minLength: 0)
+                if !item.yearText.isEmpty {
+                    Text(item.yearText)
+                        .font(theme.monoCaptionFont)
+                        .foregroundStyle(selected ? theme.accent : theme.secondaryInk)
+                        .fixedSize()
                 }
             }
-            Spacer(minLength: PaperStyle.s2)
-            HStack(spacing: 10) {
-                if item.hasPDF {
-                    HStack(spacing: 3) {
-                        Image(systemName: "paperclip").font(.system(size: 10, weight: .semibold))
-                        Text("PDF").font(theme.monoCaptionFont)
-                    }
-                    .foregroundStyle(theme.accent)
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(theme.wash, in: RoundedRectangle(cornerRadius: theme.smallRadius))
-                    .help("有 PDF")
-                }
-                Text(item.addedDay)
-                    .font(theme.monoCaptionFont)
-                    .foregroundStyle(theme.faintInk)
-                    .frame(width: 78, alignment: .trailing)
+            if !item.firstAuthor.isEmpty {
+                Text(item.firstAuthor)
+                    .font(theme.captionFont)
+                    .foregroundStyle(theme.secondaryInk)
+                    .lineLimit(1)
             }
+            if let path = item.pdfPath { FigureStrip(path: path) }
         }
-        .padding(.horizontal, PaperStyle.s6).padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, PaperStyle.s6).padding(.vertical, 14)
         .background(selected ? theme.wash : (hovered ? theme.hoverWash : .clear))
         .overlay(alignment: .leading) {
             if selected { Rectangle().fill(theme.accent).frame(width: 3) }
@@ -219,25 +203,7 @@ private struct PaperRow: View {
         }
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
+        .animation(.easeOut(duration: 0.12), value: hovered)
         .onTapGesture(perform: onTap)
-    }
-}
-
-private struct FolderChips: View {
-    @Environment(\.paperTheme) private var theme
-    let keys: [String], library: Library
-    var body: some View {
-        if !keys.isEmpty {
-            HStack(spacing: PaperStyle.s2) {
-                ForEach(keys.prefix(3), id: \.self) { key in
-                    if let folder = library.folders[key] {
-                        HStack(spacing: PaperStyle.s1) { BranchDot(path: folder.path); Text(Naming.leaf(folder.name)).lineLimit(1) }
-                    }
-                }
-                if keys.count > 3 { Text("+\(keys.count - 3)").foregroundStyle(theme.faintInk) }
-            }
-            .font(theme.captionFont).foregroundStyle(theme.secondaryInk)
-            .help(keys.compactMap { library.folders[$0].map { Naming.trail($0.path) } }.joined(separator: "\n"))
-        }
     }
 }

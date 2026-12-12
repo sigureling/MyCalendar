@@ -28,7 +28,7 @@ struct ModeSwitch: View {
                             .font(.system(size: 11, weight: active ? .semibold : .regular))
                             .foregroundStyle(active ? theme.accent : (hovered == item ? theme.ink : theme.secondaryInk))
                         Text(item.title)
-                            .font(.system(size: 12, weight: active ? .semibold : .medium, design: theme.bodyDesign))
+                            .font(theme.captionFont.weight(active ? .semibold : .medium))
                             .foregroundStyle(active ? theme.ink : (hovered == item ? theme.ink : theme.secondaryInk))
                     }
                     .padding(.horizontal, 12).padding(.vertical, 4)
@@ -84,9 +84,10 @@ struct Sidebar: View {
                 .padding(.top, 10)
             Spacer(minLength: 0)
             Rectangle().fill(theme.subtleLine).frame(height: theme.borderWidth).padding(.horizontal, 8)
-            PaperIconButton(symbol: "square.and.arrow.down", help: "导入 PDF…", size: 28) {
+            PaperIconButton(symbol: "square.and.arrow.down", help: "导入 PDF 到当前分类…", size: 28) {
                 send(.importPDFs)
             }
+            .disabled(!inFolder)
             .padding(.vertical, 10)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -146,9 +147,8 @@ struct Sidebar: View {
                                         )
                                         .dropDestination(for: String.self) { items, _ in
                                             let keys = items.flatMap { $0.split(separator: "\n").map(String.init) }.filter { !$0.isEmpty }
-                                            guard !keys.isEmpty else { return false }
-                                            let from: String? = if case .folder(let current) = scope, current != folder.id { current } else { nil }
-                                            send(.dropItems(keys, to: folder.id, from: from))
+                                            guard !keys.isEmpty, scope != .folder(folder.id) else { return false }
+                                            send(.dropItems(keys, to: folder.id))
                                             return true
                                         } isTargeted: { targeted in
                                             dropTarget = targeted ? folder.id : (dropTarget == folder.id ? nil : dropTarget)
@@ -169,11 +169,14 @@ struct Sidebar: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(PaperButtonStyle(compact: true))
-                .help("导入 PDF…")
+                .disabled(!inFolder)
+                .help("导入 PDF 到当前分类…")
                 .padding(.horizontal, 10).padding(.vertical, 10)
             }
         }
     }
+
+    private var inFolder: Bool { if case .folder = scope { true } else { false } }
 
     private func toggleSidebar() {
         withAnimation(.easeOut(duration: 0.16)) { open.toggle() }
@@ -182,7 +185,7 @@ struct Sidebar: View {
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
             .font(theme.headingFont)
-            .tracking(0.8)
+            .tracking(theme.isBrutal ? 1.2 : 0.8)
             .foregroundStyle(theme.secondaryInk)
             .padding(.horizontal, 8).padding(.vertical, 4)
     }

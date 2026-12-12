@@ -37,8 +37,8 @@ JSON 均为 UTF-8、缩进、键排序、不转义斜杠，不进 git。
 
 ## 科研 · 论文 `modules/PaperRec/library/`
 
-- `library.sqlite`（结构版本 5）：`papers`（`id`、`title`、`authors`、`date`、`arxiv`、`pdf`、`added`）、`folders`（同父下名称唯一）、`memberships`（外键级联删除）。
-- `files/<md5>.pdf` 按内容去重；`trash/<id>.pdf` 为删除的 PDF；`.lock` 单实例锁。
+- `library.sqlite`：`folders`（`id`、`parent`、`name`，同父下名称唯一）、`papers`（`id`、`folder`、`title`、`authors`、`date`、`arxiv`、`pdf`、`added`、可空 `rank` 为分类内手动顺序）。
+- `files/<id>.pdf` 各文献的 PDF；`.lock` 单实例锁。图预览只在内存缓存，不落盘。
 
 ## 书房 `modules/Books/`
 

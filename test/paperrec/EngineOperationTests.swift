@@ -33,76 +33,61 @@ import Testing
         }
     }
 
-    @Test func mergeMovesPapersAndChildrenAndTrashingAFolderKeepsItsPapers() async throws {
+    @Test func mergeMovesPapersAndDeletingAFolderDeletesItsPapersAndPDFs() async throws {
         let root = try F.module()
         let db = try LibraryDB(root: root)
         let engine = try F.engine(root)
         let source = try F.folder(db, "Source"), target = try F.folder(db, "Target")
         let child = try F.folder(db, "Child", parent: source)
-        let paper = try F.paper(db, "Paper", in: [source])
+        let paper = try F.paper(db, "Paper", in: source)
+        let nested = try F.paper(db, "Nested", in: child, pdf: try F.pdf(root))
         _ = try await engine.call(.merge_collection, ["source": .string(source), "target": .string(target)])
         let merged = try F.library(db)
         #expect(merged.folders[source] == nil && merged.folders[child]?.parent == target)
-        #expect(merged.items(in: .folder(target)).map(\.id) == [paper])
-        _ = try await engine.call(.trash, ["resource": "collections", "keys": .strings([target])])
-        let trashed = try F.library(db)
-        #expect(trashed.items.map(\.id) == [paper] && trashed.items[0].collections.isEmpty, "papers survive a folder trash")
+        #expect(merged.items(in: .folder(target)).map(\.id) == [paper] && merged.folders[target]?.total == 2)
+        _ = try await engine.call(.delete, ["resource": "collections", "keys": .strings([target])])
+        let after = try F.library(db)
+        #expect(after.items.isEmpty && after.folders.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("files/\(nested).pdf").path))
     }
 
-    @Test func trashedPaperMovesItsPDFToTrash() async throws {
+    @Test func importingTheSamePDFTwiceMakesIndependentCopies() async throws {
         let root = try F.module()
         let db = try LibraryDB(root: root)
         let engine = try F.engine(root)
-        let folder = try F.folder(db, "RL")
-        let pdf = root.appendingPathComponent("files/abc.pdf")
-        try FileManager.default.createDirectory(at: pdf.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Data("%PDF".utf8).write(to: pdf)
-        let paper = try F.paper(db, "With PDF", in: [folder], pdf: "files/abc.pdf")
-
-        _ = try await engine.call(.trash, ["resource": "items", "keys": .strings([paper])])
-        #expect(!FileManager.default.fileExists(atPath: pdf.path))
-        #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent("trash/\(paper).pdf").path))
-        #expect(try F.library(db).items.isEmpty)
-    }
-
-    @Test func importingPDFsDedupesByContent() async throws {
-        let root = try F.module()
-        let db = try LibraryDB(root: root)
-        let engine = try F.engine(root)
-        let folder = try F.folder(db, "Imports")
-        let source = root.appendingPathComponent("incoming")
-        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
-        let first = source.appendingPathComponent("first.pdf"), second = source.appendingPathComponent("second.pdf")
-        try Data("%PDF-same".utf8).write(to: first)
-        try Data("%PDF-same".utf8).write(to: second)
-
-        let result = try await engine.call(.import_pdfs, ["paths": .strings([first.path, second.path]), "add": .strings([folder])])
-        #expect(result["imported"] == 1 && result["keys"].strings.count == 2)
-        #expect(Set(result["keys"].strings).count == 1, "identical content is one paper")
-        let stored = try F.library(db).items
-        #expect(stored.count == 1 && stored[0].collections == [folder] && stored[0].hasPDF)
+        let a = try F.folder(db, "A"), b = try F.folder(db, "B")
+        let source = try F.pdf(root)
+        let first = try await engine.call(.import_pdfs, ["paths": .strings([source.path]), "folder": .string(a)])["keys"].strings
+        let second = try await engine.call(.import_pdfs, ["paths": .strings([source.path]), "folder": .string(b)])["keys"].strings
+        let library = try F.library(db)
+        #expect(library.items(in: .folder(a)).map(\.id) == first && library.items(in: .folder(b)).map(\.id) == second && first != second)
+        _ = try await engine.call(.delete, ["resource": "items", "keys": .strings(first)])
         let files = try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("files").path)
-        #expect(files.count == 1)
+        #expect(files == ["\(second[0]).pdf"], "deleting one copy removes only its own PDF")
+        #expect(try F.library(db).items.map(\.id) == second)
     }
 
-    @Test func fileItemsAddsAndRemovesMemberships() async throws {
+    @Test func movingPapersChangesTheirOnlyFolder() async throws {
+        let root = try F.module()
+        let db = try LibraryDB(root: root)
+        let engine = try F.engine(root)
+        let rl = try F.folder(db, "RL"), cv = try F.folder(db, "CV")
+        let paper = try F.paper(db, "Paper", in: rl)
+        _ = try await engine.call(.move_items, ["keys": .strings([paper]), "folder": .string(cv)])
+        let library = try F.library(db)
+        #expect(library.items(in: .folder(rl)).isEmpty && library.items(in: .folder(cv)).map(\.id) == [paper])
+    }
+
+    @Test func manualOrderOverridesDateAndPersists() async throws {
         let root = try F.module()
         let db = try LibraryDB(root: root)
         let engine = try F.engine(root)
         let rl = try F.folder(db, "RL")
-        let paper = try F.paper(db, "Paper")
-        _ = try await engine.call(.file_items, ["keys": .strings([paper]), "add": .strings([rl])])
-        #expect(try F.library(db).items[0].collections == [rl])
-        _ = try await engine.call(.file_items, ["keys": .strings([paper]), "remove": .strings([rl])])
-        #expect(try F.library(db).items[0].collections.isEmpty)
-    }
-
-    @Test func aStoredLibraryRefusesAnotherSchemaVersion() throws {
-        let root = try F.module()
-        _ = try LibraryDB(root: root)
-        let url = root.appendingPathComponent("library.sqlite")
-        let db = try SQLiteConnection(path: url.path)
-        try db.exec("UPDATE schema_version SET version = 99")
-        #expect(throws: PaperError("library_schema_mismatch")) { try LibraryDB(root: root) }
+        let a = try F.paper(db, "A", in: rl), b = try F.paper(db, "B", in: rl), c = try F.paper(db, "C", in: rl)
+        #expect(try F.library(db).items(in: .folder(rl)).map(\.id) == [a, b, c])
+        let order = Library.reordered([a, b, c], moving: [c], before: a)
+        _ = try await engine.call(.reorder, ["folder": .string(rl), "keys": .strings(order)])
+        let d = try F.paper(db, "D", in: rl)
+        #expect(try Library(try LibraryDB(root: root).snapshot()).items(in: .folder(rl)).map(\.id) == [c, a, b, d])
     }
 }

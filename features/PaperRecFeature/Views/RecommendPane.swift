@@ -144,27 +144,33 @@ private struct RecommendCard: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
         let highMatch = rec.score >= 2.2
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 10) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 7) {
                         if !rec.entry.primaryCategory.isEmpty {
                             Text(rec.entry.primaryCategory).font(theme.monoCaptionFont).foregroundStyle(theme.accent)
                                 .padding(.horizontal, 6).padding(.vertical, 2)
-                                .background(theme.wash, in: RoundedRectangle(cornerRadius: theme.smallRadius))
+                                .background(theme.wash, in: RoundedRectangle(cornerRadius: theme.smallRadius, style: .continuous))
                         }
                         if let upvotes = rec.entry.upvotes {
                             Label("\(upvotes)", systemImage: "arrowtriangle.up.fill").font(theme.monoCaptionFont).foregroundStyle(theme.accent)
                                 .help("Hugging Face 点赞数")
                         }
-                        Text(rec.paper.published).font(theme.monoCaptionFont).foregroundStyle(theme.secondaryInk)
+                        if !rec.paper.published.isEmpty {
+                            Text(rec.paper.published).font(theme.monoCaptionFont).foregroundStyle(theme.secondaryInk)
+                            Text("·").font(theme.monoCaptionFont).foregroundStyle(theme.faintInk)
+                        }
                         Text("arXiv:" + rec.id).font(theme.monoCaptionFont).foregroundStyle(theme.secondaryInk)
                         if highMatch {
                             Label("高相关", systemImage: "sparkles").font(theme.captionFont.weight(.semibold)).foregroundStyle(theme.accent)
                         }
                     }
-                    Text(rec.paper.title).font(.system(size: 15, weight: .semibold, design: theme.titleDesign))
-                        .foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(rec.paper.title)
+                        .font(theme.paperTitleFont)
+                        .foregroundStyle(theme.ink)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
                 actionArea
@@ -176,14 +182,18 @@ private struct RecommendCard: View {
             }
 
             if !rec.paper.abstract.isEmpty {
-                Text(rec.paper.abstract).font(theme.bodyFont).foregroundStyle(theme.ink.opacity(0.84))
-                    .lineLimit(expanded ? nil : 3).fixedSize(horizontal: false, vertical: true)
+                Text(rec.paper.abstract)
+                    .font(theme.bodyFont)
+                    .foregroundStyle(theme.ink.opacity(0.82))
+                    .lineSpacing(4.5)
+                    .lineLimit(expanded ? nil : 3)
+                    .fixedSize(horizontal: false, vertical: true)
                     .onTapGesture { if canExpand { toggleExpand() } }
             }
 
             footer
         }
-        .padding(PaperStyle.s4)
+        .padding(.horizontal, 18).padding(.vertical, 16)
         .background {
             shape.fill(theme.surface).shadow(color: theme.shadow, radius: theme.shadowRadius, x: theme.shadowOffset.width, y: theme.shadowOffset.height)
         }
@@ -194,6 +204,7 @@ private struct RecommendCard: View {
         }
         .overlay(shape.strokeBorder(hovered ? theme.accent.opacity(0.55) : theme.line, lineWidth: theme.borderWidth))
         .onHover { hovered = $0 }
+        .animation(.easeOut(duration: 0.14), value: hovered)
     }
 
     @ViewBuilder private var actionArea: some View {
@@ -240,6 +251,6 @@ private struct RecommendCard: View {
                     .foregroundStyle(theme.secondaryInk)
             }
         }
-        .buttonStyle(.plain).font(theme.captionFont)
+        .buttonStyle(.plain).font(theme.captionFont.weight(.medium))
     }
 }

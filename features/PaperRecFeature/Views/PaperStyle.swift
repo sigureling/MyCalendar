@@ -11,9 +11,6 @@ public struct PaperTheme: Equatable, Sendable {
     public let accentColor: NSColor
     public let sealColor: NSColor
 
-    public let titleDesign: Font.Design
-    public let bodyDesign: Font.Design
-    public let monoDesign: Font.Design
     public let radius: CGFloat
     public let cardRadius: CGFloat
     public let borderWidth: CGFloat
@@ -22,12 +19,10 @@ public struct PaperTheme: Equatable, Sendable {
     public let shadowOffset: CGSize
 
     public init(isDark: Bool, paperColor: NSColor, cardColor: NSColor, shelfColor: NSColor, inkColor: NSColor,
-                accentColor: NSColor, sealColor: NSColor, titleDesign: Font.Design, bodyDesign: Font.Design,
-                monoDesign: Font.Design, radius: CGFloat, cardRadius: CGFloat, borderWidth: CGFloat,
+                accentColor: NSColor, sealColor: NSColor, radius: CGFloat, cardRadius: CGFloat, borderWidth: CGFloat,
                 shadowOpacity: Double, shadowRadius: CGFloat, shadowOffset: CGSize) {
         self.isDark = isDark; self.paperColor = paperColor; self.cardColor = cardColor; self.shelfColor = shelfColor
         self.inkColor = inkColor; self.accentColor = accentColor; self.sealColor = sealColor
-        self.titleDesign = titleDesign; self.bodyDesign = bodyDesign; self.monoDesign = monoDesign
         self.radius = radius; self.cardRadius = cardRadius; self.borderWidth = borderWidth
         self.shadowOpacity = shadowOpacity; self.shadowRadius = shadowRadius; self.shadowOffset = shadowOffset
     }
@@ -43,20 +38,20 @@ public struct PaperTheme: Equatable, Sendable {
     public var canvas: Color { Color(nsColor: paperColor) }
     var surface: Color { Color(nsColor: cardColor) }
     public var shelf: Color { Color(nsColor: shelfColor) }
-    var onAccent: Color { Color(nsColor: cardColor) }
-    var line: Color { ink.opacity(borderWidth > 1 ? 0.72 : (isDark ? 0.14 : 0.11)) }
-    var subtleLine: Color { ink.opacity(borderWidth > 1 ? 0.24 : (isDark ? 0.08 : 0.07)) }
+    var line: Color { ink.opacity(isBrutal ? 0.72 : (isDark ? 0.14 : 0.11)) }
+    var subtleLine: Color { ink.opacity(isBrutal ? 0.24 : (isDark ? 0.08 : 0.07)) }
     var wash: Color { accent.opacity(isDark ? 0.22 : 0.11) }
     var hoverWash: Color { ink.opacity(isDark ? 0.08 : 0.05) }
     var shadow: Color { Color.black.opacity(shadowOpacity) }
 
-    var sheetTitleFont: Font { .system(size: 17, weight: borderWidth > 1 ? .heavy : .semibold, design: titleDesign) }
-    var titleFont: Font { .system(size: 20, weight: borderWidth > 1 ? .heavy : .semibold, design: titleDesign) }
-    var paperTitleFont: Font { .system(size: 13.5, weight: .medium, design: titleDesign == .monospaced ? .monospaced : .serif) }
-    var headingFont: Font { .system(size: 11, weight: .semibold, design: bodyDesign) }
-    var bodyFont: Font { .system(size: 13, design: bodyDesign) }
-    var captionFont: Font { .system(size: 11, design: bodyDesign) }
-    var monoCaptionFont: Font { .system(size: 11, design: monoDesign).monospacedDigit() }
+    private var titleDesign: Font.Design { isBrutal ? .monospaced : .serif }
+    var sheetTitleFont: Font { .system(size: 17, weight: isBrutal ? .heavy : .semibold, design: titleDesign) }
+    var titleFont: Font { .system(size: isBrutal ? 20 : 22, weight: isBrutal ? .heavy : .semibold, design: titleDesign) }
+    var paperTitleFont: Font { .system(size: isBrutal ? 15 : 15.5, weight: .semibold, design: isBrutal ? .default : .serif) }
+    var headingFont: Font { .system(size: 11, weight: .semibold, design: isBrutal ? .monospaced : .default) }
+    var bodyFont: Font { .system(size: 13) }
+    var captionFont: Font { .system(size: 12) }
+    var monoCaptionFont: Font { .system(size: 11, weight: .medium, design: .monospaced).monospacedDigit() }
 
     public static let fallback = PaperTheme(isDark: false, paperColor: tone(light: (0.965, 0.945, 0.905), dark: (0.110, 0.098, 0.086)),
         cardColor: tone(light: (0.995, 0.988, 0.968), dark: (0.152, 0.137, 0.119)),
@@ -64,8 +59,7 @@ public struct PaperTheme: Equatable, Sendable {
         inkColor: tone(light: (0.165, 0.141, 0.114), dark: (0.925, 0.894, 0.840)),
         accentColor: tone(light: (0.161, 0.357, 0.380), dark: (0.478, 0.706, 0.718)),
         sealColor: tone(light: (0.702, 0.239, 0.173), dark: (0.851, 0.420, 0.341)),
-        titleDesign: .serif, bodyDesign: .default, monoDesign: .rounded,
-        radius: 8, cardRadius: 12, borderWidth: 1, shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: CGSize(width: 0, height: 1)
+        radius: 6, cardRadius: 8, borderWidth: 1, shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: CGSize(width: 0, height: 1)
     )
 
     public static func fixed(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> NSColor {
@@ -106,7 +100,7 @@ struct PaneHeader<Actions: View>: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: PaperStyle.s3) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(theme.titleFont).foregroundStyle(theme.ink).lineLimit(1)
                 if !subtitle.isEmpty {
                     Text(subtitle).font(theme.captionFont).foregroundStyle(theme.secondaryInk).lineLimit(1).truncationMode(.middle)
@@ -117,9 +111,10 @@ struct PaneHeader<Actions: View>: View {
                 actions()
             }
         }
-        .padding(.horizontal, PaperStyle.s6).padding(.vertical, 14)
+        .padding(.horizontal, PaperStyle.s6).padding(.vertical, 16)
         .background(theme.canvas)
         .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: theme.borderWidth) }
+        .zIndex(2)
     }
 }
 
@@ -142,7 +137,7 @@ struct PaperButtonStyle: ButtonStyle {
         let border: Color = prominent ? theme.accent : (hovered ? theme.ink.opacity(0.32) : theme.line)
         configuration.label
             .font(compact ? theme.captionFont.weight(.medium) : theme.bodyFont.weight(.medium))
-            .foregroundStyle(prominent ? theme.onAccent : theme.ink)
+            .foregroundStyle(prominent ? theme.surface : theme.ink)
             .padding(.horizontal, compact ? 9 : 11)
             .padding(.vertical, compact ? 4 : 5.5)
             .background(bg, in: shape)
@@ -158,6 +153,7 @@ struct PaperIconButton: View {
     @Environment(\.paperTheme) private var theme
     let symbol: String
     let help: String
+    var label: String? = nil
     var destructive = false
     var size: CGFloat = 26
     let action: () -> Void
@@ -165,21 +161,49 @@ struct PaperIconButton: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: theme.smallRadius, style: .continuous)
-        let fg: Color = hovered ? (destructive ? theme.accent : theme.ink) : theme.secondaryInk
-        let bg: Color = hovered ? (destructive ? theme.wash : theme.hoverWash) : .clear
+        let framed = label != nil
+        let fg: Color = hovered ? (destructive ? theme.accent : theme.ink) : (framed ? theme.ink.opacity(0.78) : theme.secondaryInk)
+        let bg: Color = if framed {
+            hovered ? (destructive ? theme.wash : theme.surface) : theme.surface.opacity(0.68)
+        } else {
+            hovered ? (destructive ? theme.wash : theme.hoverWash) : .clear
+        }
+        let border: Color = if framed {
+            hovered ? (destructive ? theme.accent.opacity(0.55) : theme.ink.opacity(0.32)) : theme.line
+        } else {
+            hovered && theme.isBrutal ? theme.line : .clear
+        }
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: framed ? 13.5 : 12, weight: .medium))
                 .foregroundStyle(fg)
                 .frame(width: size, height: size)
                 .background(bg, in: shape)
-                .overlay(shape.strokeBorder(hovered && theme.isBrutal ? theme.line : .clear, lineWidth: theme.borderWidth))
+                .overlay(shape.strokeBorder(border, lineWidth: theme.borderWidth))
                 .contentShape(shape)
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
+        .overlay(alignment: .top) {
+            if hovered, let label {
+                Text(label)
+                    .font(theme.captionFont.weight(.medium))
+                    .foregroundStyle(destructive ? theme.accent : theme.ink)
+                    .fixedSize()
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3.5)
+                    .background(theme.surface, in: shape)
+                    .overlay(shape.strokeBorder(destructive ? theme.accent.opacity(0.45) : theme.line, lineWidth: theme.borderWidth))
+                    .shadow(color: theme.shadow, radius: theme.isBrutal ? 0 : 4, x: theme.isBrutal ? 2 : 0, y: 2)
+                    .offset(y: size + 6)
+                    .allowsHitTesting(false)
+                    .transition(.opacity.combined(with: .offset(y: -2)))
+            }
+        }
+        .zIndex(hovered ? 10 : 0)
         .animation(.easeOut(duration: 0.12), value: hovered)
-        .help(help)
+        .accessibilityLabel(help)
+        .help(framed ? "" : help)
     }
 }
 

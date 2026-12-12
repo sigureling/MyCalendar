@@ -16,11 +16,16 @@ enum EngineFixtures {
         try db.transaction { try Ops.createFolder($0, parent: parent, name: name) }["key"].string
     }
 
-    static func paper(_ db: LibraryDB, _ title: String, in folders: [String] = [], pdf: String? = nil, arxiv: String? = nil) throws -> String {
+    static func paper(_ db: LibraryDB, _ title: String, in folder: String, pdf: URL? = nil) throws -> String {
         try db.transaction { tx -> JSONValue in
-            ["key": .string(try Ops.insertPaper(tx, ["title": .string(title), "date": "2026-10-01", "pdf": pdf.map(JSONValue.string) ?? .null,
-                                                     "arxiv": arxiv.map(JSONValue.string) ?? .null], folders: folders))]
+            ["key": .string(try Ops.insertPaper(tx, ["title": .string(title), "date": "2026-10-01"], folder: folder, pdf: pdf))]
         }["key"].string
+    }
+
+    static func pdf(_ root: URL, _ name: String = "source.pdf") throws -> URL {
+        let url = root.appendingPathComponent(name)
+        try Data("%PDF".utf8).write(to: url)
+        return url
     }
 
     static func library(_ db: LibraryDB) throws -> Library { Library(try db.snapshot()) }

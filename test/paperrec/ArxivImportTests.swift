@@ -34,22 +34,20 @@ import Testing
         #expect(paper.fields["arxiv"] == "2610.40700" && paper.fields["title"] == "Automatic Construction of Strong Simple Baselines")
     }
 
-    @Test func importCreatesOnePaperAndFilesExistingOnesWithoutFetching() async throws {
+    @Test func eachImportCreatesItsOwnPaper() async throws {
         let asked = Recorded()
         let root = try F.module()
         let db = try LibraryDB(root: root)
-        let folder = try F.folder(db, "离线 RL")
+        let folder = try F.folder(db, "离线 RL"), other = try F.folder(db, "其他")
         let engine = try F.engine(root) { request in
             asked.add(request.url?.absoluteString ?? "")
             return HTTPResponse(status: 200, body: Data(Self.answer.utf8))
         }
-        let created = try await engine.call(.import_arxiv, ["id": "arXiv:2610.40700v2", "add": .strings([folder])])
-        #expect(created["existing"] == false && asked.all == ["https://export.arxiv.org/api/query?id_list=2610.40700"])
+        let created = try await engine.call(.import_arxiv, ["id": "arXiv:2610.40700v2", "folder": .string(folder)])
+        #expect(asked.all == ["https://export.arxiv.org/api/query?id_list=2610.40700"])
+        _ = try await engine.call(.import_arxiv, ["id": "2610.40700", "folder": .string(other)])
         let library = try F.library(db)
-        #expect(library.items.count == 1 && library.items[0].arxiv == "2610.40700")
-        #expect(library.items(in: .folder(folder)).map(\.id) == [created["key"].string])
-
-        let again = try await engine.call(.import_arxiv, ["id": "2610.40700", "add": .strings([folder])])
-        #expect(again["existing"] == true && again["key"] == created["key"] && asked.all.count == 1, "already there: filed, not fetched or copied")
+        #expect(library.items.count == 2 && library.items.allSatisfy { $0.arxiv == "2610.40700" })
+        #expect(library.items(in: .folder(folder)).map(\.id) == [created["key"].string] && library.items(in: .folder(other)).count == 1)
     }
 }

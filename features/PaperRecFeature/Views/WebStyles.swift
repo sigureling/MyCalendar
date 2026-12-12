@@ -104,7 +104,7 @@ enum WebStyles {
         :root { --serif: ui-serif, "New York", "Songti SC", Georgia, serif; --sans: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; --mono: ui-monospace, Menlo, monospace; }
 
         html, body { background: radial-gradient(120% 1200px at 50% -200px, var(--lamp), transparent 70%) no-repeat, var(--canvas) !important; }
-        body { font-family: var(--body-font, var(--sans)) !important; color: var(--ink) !important; -webkit-font-smoothing: antialiased; font-size: 14px; line-height: 1.6; }
+        body { font-family: var(--sans) !important; color: var(--ink) !important; -webkit-font-smoothing: antialiased; font-size: 14px; line-height: 1.6; }
         a { color: var(--accent); }
         ::selection { background: var(--mark); }
         input, textarea, select { background: var(--card) !important; color: var(--ink) !important; border-color: var(--line) !important; }
@@ -128,7 +128,7 @@ enum WebStyles {
         NSAppearance(named: name)!.performAsCurrentDrawingAppearance {
             let dark = name == .darkAqua
             let ink = rgb(theme.inkColor), accent = rgb(theme.accentColor), seal = rgb(theme.sealColor)
-            let lineAlpha: CGFloat = theme.borderWidth > 1 ? 0.85 : (dark ? 0.14 : 0.10)
+            let lineAlpha: CGFloat = theme.isBrutal ? 0.85 : (dark ? 0.14 : 0.10)
             let colours: [(String, (r: CGFloat, g: CGFloat, b: CGFloat, a: CGFloat))] = [("canvas", rgb(theme.paperColor)), ("card", rgb(theme.cardColor)), ("ink", ink),
                 ("muted", (ink.r, ink.g, ink.b, 0.56)), ("soft", (ink.r, ink.g, ink.b, 0.84)), ("line", (ink.r, ink.g, ink.b, lineAlpha)),
                 ("accent", accent), ("wash", (accent.r, accent.g, accent.b, dark ? 0.22 : 0.10)),
@@ -138,8 +138,7 @@ enum WebStyles {
                 ("shadow", dark ? (0, 0, 0, 0.35) : (0.35, 0.25, 0.12, 0.10))]
             let cardRadius = theme.radius == 0 ? 0 : max(Int(theme.cardRadius), 8)
             let btnRadius = theme.radius == 0 ? 0 : max(Int(theme.radius), 4)
-            let titleFont = theme.titleDesign == .monospaced ? "var(--mono)" : "var(--serif)"
-            let bodyFont = theme.bodyDesign == .rounded ? "ui-rounded, var(--sans)" : "var(--sans)"
+            let titleFont = theme.isBrutal ? "var(--mono)" : "var(--serif)"
             let vars = colours.map { key, c in
                 String(format: "--%@: rgba(%d,%d,%d,%.3f);", key, Int(c.r * 255), Int(c.g * 255), Int(c.b * 255), c.a)
             } + [
@@ -147,7 +146,6 @@ enum WebStyles {
                 "--btn-radius: \(btnRadius)px;",
                 String(format: "--border-w: %.2fpx;", theme.borderWidth),
                 "--title-font: \(titleFont);",
-                "--body-font: \(bodyFont);",
             ]
             text = vars.joined(separator: " ")
         }

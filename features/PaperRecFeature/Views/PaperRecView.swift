@@ -7,14 +7,13 @@ enum Command {
     case rename(String)
     case moveCollection(String)
     case merge(String)
-    case trashCollections([String])
-    case addItems([String])
-    case moveItems([String], from: String)
-    case removeItems([String], from: String)
-    case dropItems([String], to: String, from: String?)
+    case deleteCollections([String])
+    case moveItems([String])
+    case dropItems([String], to: String)
+    case reorder([String], in: String)
     case importArxiv(id: String, title: String, suggested: [String])
     case quickImportArxiv(id: String, title: String, folderKey: String)
-    case trashItems([String])
+    case deleteItems([String])
     case importPDFs
     case readPDF(URL, title: String)
 }
@@ -172,46 +171,37 @@ struct PaperRecView: View {
         case .rename(let key): sheet = .name(.rename(key))
         case .moveCollection(let key): sheet = .pick(.moveCollection(key))
         case .merge(let key): sheet = .pick(.merge(key))
-        case .addItems(let keys): sheet = .pick(.addItems(keys))
-        case .moveItems(let keys, let from): sheet = .pick(.moveItems(keys, from: from))
+        case .moveItems(let keys): sheet = .pick(.moveItems(keys))
         case .importArxiv(let id, let title, let suggested): sheet = .pick(.importArxiv(id: id, title: title, suggested: suggested))
         case .readPDF(let url, let title): Task { await read(url, title: title) }
         case .importPDFs:
+            guard case .folder(let key) = scope else { return }
             let paths = PDFFile.pick().map(\.path)
             guard !paths.isEmpty else { return }
-            let add: [String] = if case .folder(let key) = scope { [key] } else { [] }
-            Task { await client.write(.import_pdfs, ["paths": .strings(paths), "add": .strings(add)], label: "导入 \(paths.count) 个 PDF") }
-        case .dropItems(let keys, let to, let from):
-            let toName = Naming.leaf(library.folders[to]?.name ?? "")
-            let fromName = from.map { Naming.leaf(library.folders[$0]?.name ?? "") }
-            let verb = fromName == nil ? "添加" : "移动"
-            let place = fromName.map { "从“\($0)”移到“\(toName)”" } ?? "添加到“\(toName)”"
-            var body: JSONValue = ["keys": .strings(keys), "add": [.string(to)]]
-            if let from { body["remove"] = [.string(from)] }
-            confirm = Confirmation(title: "把 \(keys.count) 篇\(place)？", detail: "确认后写入文献库。", verb: verb, destructive: false, operation: .file_items, body: body,
-                                   label: "\(verb) \(keys.count) 篇到“\(toName)”")
+            Task { await client.write(.import_pdfs, ["paths": .strings(paths), "folder": .string(key)], label: "导入 \(paths.count) 个 PDF") }
+        case .dropItems(let keys, let to):
+            let name = Naming.leaf(library.folders[to]?.name ?? "")
+            confirm = Confirmation(title: "把 \(keys.count) 篇移到“\(name)”？", detail: "确认后写入文献库。", verb: "移动", destructive: false, operation: .move_items,
+                                   body: ["keys": .strings(keys), "folder": .string(to)], label: "移动 \(keys.count) 篇到“\(name)”")
+        case .reorder(let keys, let folder):
+            Task { await client.write(.reorder, ["folder": .string(folder), "keys": .strings(keys)], label: "调整顺序") }
         case .quickImportArxiv(let id, let title, let folderKey):
             let name = Naming.leaf(library.folders[folderKey]?.name ?? "")
             confirm = Confirmation(title: "将 arXiv:\(id) 导入到“\(name)”？", detail: "\(title)\n确认后抓取元数据并写入文献库。", verb: "导入到“\(name)”", destructive: false,
                 operation: .import_arxiv,
-                body: ["id": .string(id), "add": [.string(folderKey)]],
+                body: ["id": .string(id), "folder": .string(folderKey)],
                 label: "导入 arXiv:\(id)"
             )
-        case .trashCollections(let keys):
+        case .deleteCollections(let keys):
             let names = keys.compactMap { library.folders[$0]?.name }.map(Naming.leaf)
             let papers = Set(keys.flatMap { library.subtree($0) }).reduce(0) { $0 + (library.folders[$1]?.direct ?? 0) }
-            confirm = Confirmation(title: keys.count == 1 ? "把“\(names.first ?? "")”移入回收站？" : "把 \(keys.count) 个分类移入回收站？",
-                                   detail: papers > 0 ? "文献本身不会删除，仍在文库里。删除后无法撤销。" : "删除后无法撤销。",
-                                   verb: "移入回收站", destructive: true, operation: .trash, body: ["resource": "collections", "keys": .strings(keys)],
+            confirm = Confirmation(title: keys.count == 1 ? "删除“\(names.first ?? "")”？" : "删除 \(keys.count) 个分类？",
+                                   detail: papers > 0 ? "连同子分类和其中 \(papers) 篇文献及 PDF 一起删除，无法撤销。" : "连同子分类一起删除，无法撤销。",
+                                   verb: "删除", destructive: true, operation: .delete, body: ["resource": "collections", "keys": .strings(keys)],
                                    label: "删除 \(keys.count) 个分类")
-        case .removeItems(let keys, let from):
-            let name = Naming.leaf(library.folders[from]?.name ?? "")
-            confirm = Confirmation(title: "把 \(keys.count) 篇移出“\(name)”？", detail: "移出分类后文献仍保留在其余分类中。",
-                                   verb: "移出", destructive: true, operation: .file_items, body: ["keys": .strings(keys), "remove": [.string(from)]],
-                                   label: "移出 \(keys.count) 篇")
-        case .trashItems(let keys):
-            confirm = Confirmation(title: "把 \(keys.count) 篇文献移入回收站？", detail: "连同 PDF 一起进入文库回收站，删除后无法撤销。",
-                                   verb: "移入回收站", destructive: true, operation: .trash, body: ["resource": "items", "keys": .strings(keys)],
+        case .deleteItems(let keys):
+            confirm = Confirmation(title: "删除 \(keys.count) 篇文献？", detail: "连同 PDF 一起删除，无法撤销。",
+                                   verb: "删除", destructive: true, operation: .delete, body: ["resource": "items", "keys": .strings(keys)],
                                    label: "删除 \(keys.count) 篇")
         }
     }

@@ -69,7 +69,6 @@ extension PaperTheme {
         inkColor: fixed(0.180, 0.149, 0.125),
         accentColor: fixed(0.788, 0.306, 0.231),
         sealColor: fixed(0.973, 0.718, 0.231),
-        titleDesign: .rounded, bodyDesign: .rounded, monoDesign: .monospaced,
-        radius: 4, cardRadius: 4, borderWidth: 1, shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: CGSize(width: 0, height: 1)
+        radius: 6, cardRadius: 8, borderWidth: 1, shadowOpacity: 0.10, shadowRadius: 4, shadowOffset: CGSize(width: 0, height: 1)
     )
 }

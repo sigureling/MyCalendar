@@ -9,16 +9,16 @@ import Testing
         ["id": .string(id), "name": .string(name), "parent": ""]
     }
 
-    private func paper(_ id: String, _ title: String, in folders: [String] = []) -> JSONValue {
-        ["id": .string(id), "title": .string(title), "authors": [], "date": "2026-10-01", "added": "2026-10-01T00:00:00Z", "collections": .strings(folders)]
+    private func paper(_ id: String, _ title: String, in folder: String = "") -> JSONValue {
+        ["id": .string(id), "title": .string(title), "authors": [], "date": "2026-10-01", "added": "2026-10-01T00:00:00Z", "folder": .string(folder)]
     }
 
     @Test func rankedRecommendationsUseFolderProfile() throws {
-        let library = Library(papers: [paper("A", "Conservative Q-Learning for Offline RL", in: ["RL"]),
-            paper("B", "Fast Speculative Decoding with Draft Verification", in: ["SPEC"]),
-            paper("C", "Episodic Memory for Autonomous Agents", in: ["MEM"]),
+        let library = Library(papers: [paper("A", "Conservative Q-Learning for Offline RL", in: "RL"),
+            paper("B", "Fast Speculative Decoding with Draft Verification", in: "SPEC"),
+            paper("C", "Episodic Memory for Autonomous Agents", in: "MEM"),
             paper("U1", "Tree-based Speculative Decoding Acceleration"),
-            paper("U2", "Offline RL", in: ["GONE"]),
+            paper("U2", "Offline RL", in: "GONE"),
         ], folders: [folder("RL", "Reinforcement Learning"), folder("SPEC", "Speculative Decoding"),
                      folder("MEM", "Agent Memory")])
         let profile = LibraryProfile(library: library)

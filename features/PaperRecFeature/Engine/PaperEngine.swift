@@ -3,7 +3,7 @@ import Foundation
 enum PaperOperation: Sendable {
     case library
     case create_collection, rename_collection, move_collections, merge_collection
-    case trash, file_items, import_arxiv, import_pdfs
+    case delete, move_items, reorder, import_arxiv, import_pdfs
 }
 
 actor PaperEngine {
@@ -60,19 +60,19 @@ actor PaperEngine {
             return try db.transaction { try Ops.moveFolders($0, keys: body["keys"].strings, parent: body["parent"].string) }
         case .merge_collection:
             return try db.transaction { try Ops.mergeFolder($0, source: body["source"].string, target: body["target"].string) }
-        case .trash:
+        case .delete:
             return try db.transaction { tx in
                 body["resource"].string == "items"
-                    ? try Ops.trashPapers(tx, ids: body["keys"].strings)
-                    : try Ops.trashFolders(tx, keys: body["keys"].strings)
+                    ? try Ops.deletePapers(tx, ids: body["keys"].strings)
+                    : try Ops.deleteFolders(tx, keys: body["keys"].strings)
             }
-        case .file_items:
-            let add = body["add"].strings, remove = body["remove"].strings
-            let filings = body["keys"].strings.map { Filing(key: $0, add: add, remove: remove) }
-            return try db.transaction { try Ops.fileItems($0, filings) }
+        case .move_items:
+            return try db.transaction { try Ops.movePapers($0, ids: body["keys"].strings, to: body["folder"].string) }
+        case .reorder:
+            return try db.transaction { try Ops.reorder($0, folder: body["folder"].string, ids: body["keys"].strings) }
         case .import_pdfs:
-            let urls = body["paths"].strings.map { URL(fileURLWithPath: $0) }, add = body["add"].strings
-            return try db.transaction { try Ops.importPDFs($0, urls: urls, add: add) }
+            let urls = body["paths"].strings.map { URL(fileURLWithPath: $0) }
+            return try db.transaction { try Ops.importPDFs($0, urls: urls, folder: body["folder"].string) }
         case .import_arxiv:
             return try await importArxiv(body)
         }
@@ -80,20 +80,12 @@ actor PaperEngine {
 
     private func importArxiv(_ body: JSONValue) async throws -> JSONValue {
         guard let id = ArxivPaper.id(from: body["id"].string) else { throw PaperError("invalid_params", "不是有效的 arXiv 编号") }
-        let add = body["add"].strings
-        guard !add.isEmpty else { throw PaperError("invalid_params", "请选择要导入的分类") }
-        if let existing = try db.paper(arxiv: id) {
-            _ = try db.transaction { try Ops.fileItems($0, [Filing(key: existing, add: add)]) }
-            return ["key": .string(existing), "existing": true]
-        }
+        let target = body["folder"].string
+        guard !target.isEmpty else { throw PaperError("invalid_params", "请选择要导入的分类") }
         let response = try await Ops.get(transport, HTTP.url("https://export.arxiv.org/api/query", [("id_list", id)]), "arxiv_unreachable", "arXiv")
         guard response.status == 200, let paper = ArxivPaper.parse(response.body) else {
             throw PaperError("arxiv_not_found", "arXiv 上找不到 \(id)")
         }
-        return try db.transaction { tx in
-            for target in add { _ = try Ops.folder(tx, target) }
-            let key = try Ops.insertPaper(tx, paper.fields, folders: add)
-            return ["key": .string(key), "existing": false]
-        }
+        return try db.transaction { ["key": .string(try Ops.insertPaper($0, paper.fields, folder: target))] }
     }
 }

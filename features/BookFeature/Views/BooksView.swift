@@ -38,7 +38,7 @@ struct BooksView: View {
             }
         }
         .animation(.easeInOut(duration: 0.24), value: readingID)
-        .frame(minWidth: 720, minHeight: 540).environment(\.colorScheme, .light)
+        .environment(\.colorScheme, .light)
     }
 
     private func open(_ book: Book) {

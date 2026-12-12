@@ -25,13 +25,8 @@ public final class Travel {
         let store = TravelStore(fileURL: TravelStore.fileURL(root: root), log: { DebugLog.log("旅行：\($0)") })
         let model = AppModel(store: store)
         self.model = model
-        let host = NSHostingController(rootView: RootView().environment(model).environment(store)
-            .frame(minWidth: 960, minHeight: 640))
-        host.sceneBridgingOptions = [.toolbars, .title]
-        let w = ModuleWindow("旅行", size: NSSize(width: 1360, height: 840), dark: nil) { [weak self] in self?.close() }
-        w.contentViewController = host
-        w.setContentSize(NSSize(width: 1360, height: 840))
-        w.center()
+        let w = ModuleWindow("旅行", dark: nil) { [weak self] in self?.close() }
+        w.setContentController(RootView().environment(model).environment(store), bridging: [.toolbars, .title])
         window = w
         self.store = store
         store.startWatchingFile()

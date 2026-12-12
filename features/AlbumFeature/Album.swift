@@ -10,9 +10,8 @@ public final class Album {
     public func show() {
         if window == nil {
             let model = AlbumModel(root: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Pictures", isDirectory: true))
-            let w = ModuleWindow("暗房", size: NSSize(width: 1080, height: 720), minSize: NSSize(width: 900, height: 520),
-                                 dark: true) { [weak self] in self?.window = nil }
-            w.contentView = NSHostingView(rootView: AlbumView(model: model))
+            let w = ModuleWindow("暗房", dark: true) { [weak self] in self?.window = nil }
+            w.setContent(AlbumView(model: model))
             w.onBecomeKey = { model.refresh() }
             w.onKeyEquivalent = { event in
                 guard event.modifierFlags.contains(.command), let key = event.charactersIgnoringModifiers?.lowercased() else { return false }

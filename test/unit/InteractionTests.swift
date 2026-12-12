@@ -30,6 +30,22 @@ import Testing
         #expect(received == "c")
     }
 
+    @Test func moduleWindowFitsAndClampsFrames() {
+        let large = NSRect(x: 0, y: 0, width: 1728, height: 1080)
+        let centered = ModuleWindow.fittedFrame(saved: nil, visible: large)
+        #expect(centered.size == ModuleWindow.defaultSize)
+        #expect(centered.midX == large.midX && centered.midY == large.midY)
+
+        let compact = NSRect(x: 0, y: 25, width: 1024, height: 700)
+        let fitted = ModuleWindow.fittedFrame(saved: nil, visible: compact)
+        #expect(fitted.width == compact.width - 48 && fitted.height == compact.height - 48)
+
+        let offscreen = NSRect(x: 2400, y: -200, width: 600, height: 400)
+        let clamped = ModuleWindow.fittedFrame(saved: offscreen, visible: large)
+        #expect(clamped.size == ModuleWindow.defaultMinSize)
+        #expect(clamped.maxX <= large.maxX && clamped.minY >= large.minY)
+    }
+
     @Test func draggingASpanStartsANewLineInTheDayPlan() throws {
         _ = NSApplication.shared
         let day = "2026-10-26"
@@ -65,6 +81,6 @@ import Testing
         let created = try #require(store.data.tasks(on: day).first)
         #expect(store.isEditing(.day(day), field: .title(created.id)))
         #expect(store.editText == "")
-        #expect(store.data.tasks(on: day).map(\.text) == ["14:00-15:30"])
+        #expect(store.data.tasks(on: day).map(\.text) == ["09:00-10:30"])
     }
 }

@@ -19,13 +19,12 @@ public final class Books {
         if window == nil {
             let store = BookStore(directory: BookStore.directory(root: root))
             let state = BooksState(brutal: brutal)
-            let w = ModuleWindow("书房", size: NSSize(width: 1180, height: 800), dark: false) { [weak self] in
+            let w = ModuleWindow("书房", dark: false) { [weak self] in
                 self?.state?.reading?.close(restoreWindow: false)
                 self?.state = nil
                 self?.window = nil
             }
-            w.collectionBehavior.insert(.fullScreenPrimary)
-            w.contentView = NSHostingView(rootView: BooksView(store: store, state: state))
+            w.setContent(BooksView(store: store, state: state))
             window = w
             self.state = state
         }

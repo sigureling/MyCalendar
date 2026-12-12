@@ -11,7 +11,7 @@ struct RootView: View {
     var body: some View {
         @Bindable var model = model
         NavigationSplitView {
-            SidebarView().navigationSplitViewColumnWidth(min: 360, ideal: 420, max: 560)
+            SidebarView().navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 520)
         } detail: {
             TravelMapView()
         }

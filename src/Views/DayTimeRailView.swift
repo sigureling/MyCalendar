@@ -86,7 +86,7 @@ struct DayTimeRailView: View {
         ZStack(alignment: .topLeading) {
             skyBand(column, height: height)
             ForEach(0...12, id: \.self) { index in
-                let isMajor = index % 6 == 0
+                let isMajor = DayTimeRail.hour(column: column, index: index) % 360 == 0
                 HStack(spacing: 4) {
                     Text(TimePrefix.clockText(DayTimeRail.hour(column: column, index: index)))
                         .font(.system(size: Theme.daySmallSize, weight: isMajor ? .medium : .regular,
@@ -109,33 +109,26 @@ struct DayTimeRailView: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
-    @ViewBuilder
     private func skyBand(_ column: Int, height: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: theme.tileRadius == 0 ? 0 : max(2, theme.tileRadius - 1), style: .continuous)
-        if column == 1 {
-            shape.fill(theme.faint.opacity(0.22))
-                .padding(.leading, Self.labelWidth + 4).padding(.vertical, 6)
-                .frame(height: height).allowsHitTesting(false)
-        } else {
-            ZStack(alignment: .topLeading) {
-                Color.clear.frame(height: height)
-                if let sunrise {
-                    let y = DayTimeRail.y(offset: DayTimeRail.slot(DayTimeRail.sunMinute(sunrise)).offset, height: height)
-                    LinearGradient(colors: [theme.faint.opacity(0.24), theme.todayFill.opacity(0.16), Color.clear],
-                                   startPoint: .top, endPoint: .bottom)
-                        .frame(height: min(height, y + 22))
-                }
-                if let sunset, DayTimeRail.slot(DayTimeRail.sunMinute(sunset)).column == 0 {
-                    let y = DayTimeRail.y(offset: DayTimeRail.slot(DayTimeRail.sunMinute(sunset)).offset, height: height)
-                    let top = max(0, y - 22)
-                    LinearGradient(colors: [Color.clear, theme.todayFill.opacity(0.18), theme.faint.opacity(0.24)],
-                                   startPoint: .top, endPoint: .bottom)
-                        .frame(height: max(0, height - top)).offset(y: top)
-                }
+        return ZStack(alignment: .topLeading) {
+            Color.clear.frame(height: height)
+            if let sunrise, DayTimeRail.slot(DayTimeRail.sunMinute(sunrise)).column == column {
+                let y = DayTimeRail.y(offset: DayTimeRail.slot(DayTimeRail.sunMinute(sunrise)).offset, height: height)
+                LinearGradient(colors: [theme.faint.opacity(0.24), theme.todayFill.opacity(0.16), Color.clear],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: min(height, y + 22))
             }
-            .clipShape(shape).padding(.leading, Self.labelWidth + 4).padding(.vertical, 6)
-            .allowsHitTesting(false)
+            if let sunset, DayTimeRail.slot(DayTimeRail.sunMinute(sunset)).column == column {
+                let y = DayTimeRail.y(offset: DayTimeRail.slot(DayTimeRail.sunMinute(sunset)).offset, height: height)
+                let top = max(0, y - 22)
+                LinearGradient(colors: [Color.clear, theme.todayFill.opacity(0.18), theme.faint.opacity(0.24)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: max(0, height - top)).offset(y: top)
+            }
         }
+        .clipShape(shape).padding(.leading, Self.labelWidth + 4).padding(.vertical, 6)
+        .allowsHitTesting(false)
     }
 
     private func nowIndicator(_ minute: Int) -> some View {

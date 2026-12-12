@@ -109,32 +109,32 @@ import Testing
     }
 
     @Test func railSlotsAndDragSnapping() {
-        #expect(DayTimeRail.slot(360) == (0, 0))
-        #expect(DayTimeRail.slot(1080) == (1, 0))
-        #expect(DayTimeRail.slot(0) == (1, 360))
-        #expect(DayTimeRail.hour(column: 1, index: 6) == 0)
+        #expect(DayTimeRail.slot(60) == (0, 0))
+        #expect(DayTimeRail.slot(780) == (1, 0))
+        #expect(DayTimeRail.slot(0) == (1, 660))
+        #expect(DayTimeRail.hour(column: 1, index: 11) == 0)
         #expect(DayTimeRail.y(offset: 720, height: 740) == 730)
         #expect(DayTimeRail.offset(y: 10 + 187, height: 740) == 180)
-        #expect(DayTimeRail.span(column: 0, from: 490, to: 580, height: 740) == (840, 930))
-        #expect(DayTimeRail.span(column: 0, from: 580, to: 490, height: 740) == (840, 930))
-        #expect(DayTimeRail.span(column: 1, from: 310, to: 430, height: 740) == (1380, 1440))
-        #expect(DayTimeRail.span(column: 1, from: 430, to: 310, height: 740) == (0, 60))
-        #expect(DayTimeRail.hidesHourLabel(column: 0, index: 3, now: 545, height: 740))
-        #expect(!DayTimeRail.hidesHourLabel(column: 1, index: 3, now: 545, height: 740))
+        #expect(DayTimeRail.span(column: 0, from: 490, to: 580, height: 740) == (540, 630))
+        #expect(DayTimeRail.span(column: 0, from: 580, to: 490, height: 740) == (540, 630))
+        #expect(DayTimeRail.span(column: 1, from: 610, to: 730, height: 740) == (1380, 1440))
+        #expect(DayTimeRail.span(column: 1, from: 730, to: 610, height: 740) == (0, 60))
+        #expect(DayTimeRail.hidesHourLabel(column: 0, index: 3, now: 245, height: 740))
+        #expect(!DayTimeRail.hidesHourLabel(column: 1, index: 3, now: 245, height: 740))
         #expect(DayTimeRail.sunMinute(418) == 390)
-        #expect(DayTimeRail.sunBand(418) == RailPlan.Band(column: 0, top: 0, bottom: 60))
+        #expect(DayTimeRail.sunBand(418) == RailPlan.Band(column: 0, top: 300, bottom: 360))
 
-        let tasks = ["17:00-19:00 实验", "17:30-18:00 电话", "9:00 站会", "10:00-11:00 读论文", "没写时间"]
+        let tasks = ["12:00-14:00 实验", "12:30-13:00 电话", "9:00 站会", "10:00-11:00 读论文", "没写时间"]
             .map { TaskItem(text: $0) }
         let blocks = RailPlan.blocks(tasks)
         let line = { (block: RailPlan.Block) in tasks.firstIndex(of: block.task)! }
         let shape = blocks.map { [line($0), $0.column, $0.top, $0.bottom, $0.lane, $0.lanes, $0.first ? 1 : 0] }
         #expect(Set(shape) == [[0, 0, 660, 720, 0, 2, 1], [1, 0, 690, 720, 1, 2, 1], [0, 1, 0, 60, 0, 1, 0],
-                               [2, 0, 180, 210, 0, 1, 1], [3, 0, 240, 300, 0, 1, 1], [4, 0, 300, 360, 0, 1, 1]], "无时间自动兜底空档")
-        #expect(DayTimeRail.movedSpan(start: 540, end: 600, column: 0, y: 10 + 300, grabOffset: 0, height: 740) == (660, 720))
-        #expect(DayTimeRail.movedSpan(start: 540, end: 600, column: 1, y: 10 + 60, grabOffset: 0, height: 740) == (1140, 1200))
-        #expect(DayTimeRail.resizedSpan(start: 540, end: 600, edge: .bottom, column: 0, y: 10 + 300, height: 740) == (540, 660))
-        #expect(DayTimeRail.resizedSpan(start: 540, end: 600, edge: .top, column: 0, y: 10 + 240, height: 740) == (585, 600))
+                               [2, 0, 480, 510, 0, 1, 1], [3, 0, 540, 600, 0, 1, 1], [4, 0, 600, 660, 0, 1, 1]], "无时间自动兜底空档")
+        #expect(DayTimeRail.movedSpan(start: 540, end: 600, column: 0, y: 10 + 300, grabOffset: 0, height: 740) == (360, 420))
+        #expect(DayTimeRail.movedSpan(start: 540, end: 600, column: 1, y: 10 + 60, grabOffset: 0, height: 740) == (840, 900))
+        #expect(DayTimeRail.resizedSpan(start: 540, end: 600, edge: .bottom, column: 0, y: 10 + 600, height: 740) == (540, 660))
+        #expect(DayTimeRail.resizedSpan(start: 540, end: 600, edge: .top, column: 0, y: 10 + 525, height: 740) == (585, 600))
         let band = DayTimeRail.sunBand(418)
         let yielding = RailPlan.blocks(["6:30-7:30 早饭", "7:00-8:00 通勤", "9:00-10:00 站会"].map { TaskItem(text: $0) },
                                        avoiding: [band])
@@ -160,7 +160,7 @@ import Testing
         let untimed = DaySchedule.lines(goals, timed: false)
         #expect(untimed.map(\.text) == ["进行中A", "进行中B", "已完成"])
         #expect(untimed.map(\.index) == [1, 2, 0])
-        #expect(DayTimeRail.quickSpan(column: 0, y: 255, height: 740) == (600, 660))
+        #expect(DayTimeRail.quickSpan(column: 0, y: 555, height: 740) == (600, 660))
     }
 
     @Test @MainActor func planTimeCreatesAndEditsInline() {

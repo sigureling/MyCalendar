@@ -5,8 +5,9 @@ enum DayTimeRail {
         case top, bottom
     }
 
-    static let origin = 360
+    static let origin = 60
     static let columnMinutes = 720
+    static let midnight = 1440 - origin - columnMinutes
     static let labelClearance: CGFloat = 15
 
     static func slot(_ minute: Int) -> (column: Int, offset: Int) {
@@ -107,12 +108,12 @@ enum DayTimeRail {
     }
 
     private static func isAfterMidnight(column: Int, offset: Int) -> Bool {
-        column == 1 && offset >= 360
+        column == 1 && offset >= midnight
     }
 
     private static func limits(column: Int, afterMidnight: Bool) -> ClosedRange<Int> {
         guard column == 1 else { return 0...columnMinutes }
-        return afterMidnight ? 360...columnMinutes : 0...360
+        return afterMidnight ? midnight...columnMinutes : 0...midnight
     }
 
     private static func minute(column: Int, afterMidnight: Bool, offset: Int) -> Int {

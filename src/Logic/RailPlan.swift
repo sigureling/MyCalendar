@@ -63,7 +63,7 @@ enum RailPlan {
         var blocks: [Block] = []
         for item in resolvedSpans(tasks) {
             var a = item.start
-            for cut in [360, 1080, 1440] where a < min(item.end, cut) {
+            for cut in [DayTimeRail.origin, DayTimeRail.origin + DayTimeRail.columnMinutes, 1440] where a < min(item.end, cut) {
                 let b = min(item.end, cut)
                 let slot = DayTimeRail.slot(a)
                 blocks.append(Block(task: item.task, span: item.span, resolvedEnd: item.end,

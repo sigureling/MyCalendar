@@ -30,7 +30,7 @@ struct BooksView: View {
         let readingID = state.reading.map(ObjectIdentifier.init)
         ZStack {
             if let reading = state.reading {
-                PDFReaderView(reading: reading, style: state.theme.reader, back: "书架").id(readingID)
+                PDFReaderView(reading: reading, style: state.theme.reader, back: "书架", showTitle: false).id(readingID)
                     .transition(.opacity.combined(with: .scale(scale: 0.985)))
             } else {
                 ShelfView(store: store, theme: state.theme, open: open)

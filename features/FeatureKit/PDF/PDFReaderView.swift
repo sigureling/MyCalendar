@@ -22,13 +22,14 @@ public struct PDFReaderView: View {
     let reading: PDFReading
     let style: ReaderStyle
     let back: String
+    let showTitle: Bool
     @State private var showingTOC = false
     @State private var hovering = false
     @State private var footer = false
     @State private var scrubbing = false
 
-    public init(reading: PDFReading, style: ReaderStyle, back: String) {
-        self.reading = reading; self.style = style; self.back = back
+    public init(reading: PDFReading, style: ReaderStyle, back: String, showTitle: Bool = true) {
+        self.reading = reading; self.style = style; self.back = back; self.showTitle = showTitle
     }
 
     public var body: some View {
@@ -52,10 +53,12 @@ public struct PDFReaderView: View {
         HStack(spacing: 12) {
             pill(back, icon: "chevron.left", iconSize: 11) { reading.onClose() }
                 .help("返回（Esc）")
-            Text(reading.title)
-                .font(.system(size: 13, weight: .medium, design: style.fontDesign))
-                .lineLimit(1)
-                .opacity(0.85)
+            if showTitle {
+                Text(reading.title)
+                    .font(.system(size: 13, weight: .medium, design: style.fontDesign))
+                    .lineLimit(1)
+                    .opacity(0.85)
+            }
             Spacer()
             pill("目录", icon: "list.bullet", iconSize: 11.5) { showingTOC.toggle() }
                 .help("目录")

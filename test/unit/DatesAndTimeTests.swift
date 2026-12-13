@@ -155,16 +155,25 @@ import Testing
         #expect(session.durationMinutes == FocusTimer.defaultMinutes && !session.canReset)
 
         let task = FocusTimer.ActiveTask(id: UUID(), dayKey: "2026-10-13", title: "读论文", start: 600, end: 645)
-        session.prepare(task)
-        #expect(session.durationMinutes == 45 && session.canReset)
+        let at = { (hour: Int, minute: Int) in
+            Dates.calendar.date(bySettingHour: hour, minute: minute, second: 0, of: testDate("2026-10-13"))!
+        }
+        session.prepare(task, now: at(10, 15))
+        #expect(session.durationMinutes == 30 && session.canReset)
+        session.prepare(task, now: at(11, 30))
+        #expect(session.durationMinutes == 1, "已过结束时间按 1 分钟")
+        session.prepare(task, now: at(9, 0))
+        #expect(session.durationMinutes == 45, "未来任务不超过总时长")
+        session.prepare(task, now: at(10, 15))
+        #expect(session.durationMinutes == 30)
         let t0 = testDate("2026-10-13")
         session.start(now: t0)
-        #expect(session.isRunning && session.remainingSeconds(at: t0.addingTimeInterval(60)) == 44 * 60)
+        #expect(session.isRunning && session.remainingSeconds(at: t0.addingTimeInterval(60)) == 29 * 60)
         session.pause(now: t0.addingTimeInterval(60))
         #expect(!session.isRunning && session.phase != .idle)
-        #expect(session.remainingSeconds(at: t0.addingTimeInterval(120)) == 44 * 60)
+        #expect(session.remainingSeconds(at: t0.addingTimeInterval(120)) == 29 * 60)
         session.reset()
-        #expect(session.phase == .idle && session.durationMinutes == 45 && session.boundTask == task)
+        #expect(session.phase == .idle && session.durationMinutes == 30 && session.boundTask == task)
         session.reset()
         #expect(session.boundTask == nil && session.durationMinutes == FocusTimer.defaultMinutes && !session.canReset)
     }

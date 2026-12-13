@@ -16,6 +16,7 @@ final class FocusSession: ObservableObject {
 
     private let timer = OneShotTimer()
     private weak var rain: AmbientPlayer?
+    private var boundMinutes: Int?
 
     init(rain: AmbientPlayer? = nil) {
         self.rain = rain
@@ -26,33 +27,28 @@ final class FocusSession: ObservableObject {
     }
 
     var canReset: Bool {
-        phase != .idle || durationMinutes != restingMinutes || boundTask != nil
+        phase != .idle || durationMinutes != idleMinutes || boundTask != nil
     }
 
-    private var restingMinutes: Int {
-        guard let task = boundTask else { return FocusTimer.defaultMinutes }
-        return max(1, min(180, task.end - task.start))
+    private var idleMinutes: Int { boundMinutes ?? FocusTimer.defaultMinutes }
+
+    private func countdown(at now: Date) -> (remaining: TimeInterval, total: TimeInterval) {
+        switch phase {
+        case .idle: (TimeInterval(durationMinutes * 60), TimeInterval(durationMinutes * 60))
+        case .running(let end, let total): (end.timeIntervalSince(now), total)
+        case .paused(let remaining, let total): (remaining, total)
+        }
     }
 
     func remainingSeconds(at now: Date) -> Int {
-        switch phase {
-        case .idle: durationMinutes * 60
-        case .running(let end, _): max(0, Int(ceil(end.timeIntervalSince(now))))
-        case .paused(let remaining, _): max(0, Int(ceil(remaining)))
-        }
+        max(0, Int(ceil(countdown(at: now).remaining)))
     }
 
     func progress(at now: Date) -> Double {
-        switch phase {
-        case .idle:
-            return 0
-        case .running(let end, let total):
-            guard total > 0 else { return 1 }
-            return min(1, max(0, 1 - max(0, end.timeIntervalSince(now)) / total))
-        case .paused(let remaining, let total):
-            guard total > 0 else { return 0 }
-            return min(1, max(0, 1 - remaining / total))
-        }
+        guard phase != .idle else { return 0 }
+        let (remaining, total) = countdown(at: now)
+        guard total > 0 else { return 0 }
+        return min(1, max(0, 1 - max(0, remaining) / total))
     }
 
     func adjust(by delta: Int) {
@@ -60,10 +56,12 @@ final class FocusSession: ObservableObject {
         durationMinutes = max(1, min(180, durationMinutes + delta))
     }
 
-    func prepare(_ task: FocusTimer.ActiveTask) {
+    func prepare(_ task: FocusTimer.ActiveTask, now: Date = Dates.now()) {
         guard phase == .idle else { return }
+        let minutes = FocusTimer.remainingMinutes(for: task, now: now)
         boundTask = task
-        durationMinutes = restingMinutes
+        boundMinutes = minutes
+        durationMinutes = minutes
     }
 
     func toggle() {
@@ -97,7 +95,10 @@ final class FocusSession: ObservableObject {
     }
 
     func reset() {
-        if phase == .idle && durationMinutes == restingMinutes { boundTask = nil }
+        if phase == .idle && durationMinutes == idleMinutes {
+            boundTask = nil
+            boundMinutes = nil
+        }
         complete()
     }
 
@@ -105,6 +106,7 @@ final class FocusSession: ObservableObject {
         guard let bound = boundTask, bound.dayKey == dayKey else { return }
         guard let task = tasks.first(where: { $0.id == bound.id }) else {
             boundTask = nil
+            boundMinutes = nil
             return
         }
         let next = FocusTimer.activeTask(from: task, dayKey: dayKey, defaultStart: bound.start)
@@ -115,6 +117,6 @@ final class FocusSession: ObservableObject {
         timer.cancel()
         rain?.stop()
         phase = .idle
-        durationMinutes = restingMinutes
+        durationMinutes = idleMinutes
     }
 }

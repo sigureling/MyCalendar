@@ -17,6 +17,12 @@ enum FocusTimer {
         ActiveTask(id: block.task.id, dayKey: dayKey, title: block.span.title, start: block.span.start, end: block.resolvedEnd)
     }
 
+    static func remainingMinutes(for task: ActiveTask, now: Date = Dates.now()) -> Int {
+        let full = max(1, min(180, task.end - task.start))
+        guard task.dayKey == Dates.key(now) else { return full }
+        return max(1, min(full, task.end - Dates.minute(now)))
+    }
+
     static func activeTask(from task: TaskItem, dayKey: String, defaultStart: Int) -> ActiveTask {
         let span = TimePrefix.parse(task.text)
         let start = span?.start ?? defaultStart

@@ -39,7 +39,7 @@ private struct VolumeBar: View {
     @State private var hovered = false
 
     var body: some View {
-        let barShape = RoundedRectangle(cornerRadius: theme.tileRadius == 0 ? 0 : 2, style: .continuous)
+        let barShape = RoundedRectangle(cornerRadius: theme.corner(2), style: .continuous)
         GeometryReader { geo in
             let w = geo.size.width, knob: CGFloat = 12
             let track = max(1, w - knob)
@@ -77,7 +77,7 @@ private struct RainyWindow: View {
     let night: Bool
 
     var body: some View {
-        let radius: CGFloat = theme.tileRadius == 0 ? 0 : min(theme.tileRadius + 2, 12.0)
+        let radius: CGFloat = theme.corner(min(theme.tileRadius + 2, 12.0))
         Canvas { context, size in
             context.scaleBy(x: size.width / 48, y: size.height / 48)
             let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: 48, height: 48), cornerRadius: radius)

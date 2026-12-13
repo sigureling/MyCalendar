@@ -16,7 +16,6 @@ struct LibraryItem: Identifiable, Hashable {
     var rank: Int?
     var pdfPath: String?
     var arxiv: String?
-    var hasPDF: Bool { pdfPath != nil }
 
     var firstAuthor: String {
         guard let first = authors.first else { return "" }

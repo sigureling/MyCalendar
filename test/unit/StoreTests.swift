@@ -330,10 +330,9 @@ final class PipelineHost {
         #expect(host.pipeline.saveNow())
         let after = try FileManager.default.attributesOfItem(atPath: host.pipeline.fileURL.path)[.modificationDate]
         #expect(modified as? Date == after as? Date, "版本未变不碰磁盘")
-        await saveSoonMergesAndLands()
     }
 
-    private func saveSoonMergesAndLands() async {
+    @Test func saveSoonMergesAndLands() async {
         let host = PipelineHost()
         host.enqueueSave = { $0.perform() }
         host.data.backlog = [TaskItem(text: "立即")]
@@ -375,10 +374,9 @@ final class PipelineHost {
         #expect(host.pipeline.needsSave)
         host.pipeline.saveNow()
         #expect(host.disk() == host.data)
-        try failedBackupKeepsBothVersions()
     }
 
-    private func failedBackupKeepsBothVersions() throws {
+    @Test func failedBackupKeepsBothVersions() throws {
         let host = PipelineHost()
         host.data.backlog = [TaskItem(text: "原始")]
         host.pipeline.saveNow()

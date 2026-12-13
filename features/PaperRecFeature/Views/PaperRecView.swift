@@ -132,13 +132,13 @@ struct PaperRecView: View {
             } else {
                 Rectangle().fill(theme.line).frame(width: theme.borderWidth)
             }
-            detail(theme)
+            detail()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(theme.canvas)
         }
     }
 
-    @ViewBuilder private func detail(_ theme: PaperTheme) -> some View {
+    @ViewBuilder private func detail() -> some View {
         switch scope {
         case .recommend:
             RecommendPane(library: library, profile: profile, feed: recommendFeed, send: send)

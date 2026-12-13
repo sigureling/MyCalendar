@@ -110,25 +110,28 @@ struct DayTimeRailView: View {
     }
 
     private func skyBand(_ column: Int, height: CGFloat) -> some View {
-        let shape = RoundedRectangle(cornerRadius: theme.tileRadius == 0 ? 0 : max(2, theme.tileRadius - 1), style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: theme.corner(max(2, theme.tileRadius - 1)), style: .continuous)
         return ZStack(alignment: .topLeading) {
             Color.clear.frame(height: height)
-            if let sunrise, DayTimeRail.slot(DayTimeRail.sunMinute(sunrise)).column == column {
-                let y = DayTimeRail.y(offset: DayTimeRail.slot(DayTimeRail.sunMinute(sunrise)).offset, height: height)
-                LinearGradient(colors: [theme.faint.opacity(0.24), theme.todayFill.opacity(0.16), Color.clear],
-                               startPoint: .top, endPoint: .bottom)
-                    .frame(height: min(height, y + 22))
-            }
-            if let sunset, DayTimeRail.slot(DayTimeRail.sunMinute(sunset)).column == column {
-                let y = DayTimeRail.y(offset: DayTimeRail.slot(DayTimeRail.sunMinute(sunset)).offset, height: height)
-                let top = max(0, y - 22)
-                LinearGradient(colors: [Color.clear, theme.todayFill.opacity(0.18), theme.faint.opacity(0.24)],
-                               startPoint: .top, endPoint: .bottom)
-                    .frame(height: max(0, height - top)).offset(y: top)
-            }
+            if let sunrise { skyGlow(sunrise, rising: true, column: column, height: height) }
+            if let sunset { skyGlow(sunset, rising: false, column: column, height: height) }
         }
         .clipShape(shape).padding(.leading, Self.labelWidth + 4).padding(.vertical, 6)
         .allowsHitTesting(false)
+    }
+
+    @ViewBuilder
+    private func skyGlow(_ minute: Int, rising: Bool, column: Int, height: CGFloat) -> some View {
+        let at = DayTimeRail.slot(DayTimeRail.sunMinute(minute))
+        if at.column == column {
+            let y = DayTimeRail.y(offset: at.offset, height: height)
+            let top = rising ? 0 : max(0, y - 22)
+            let colors: [Color] = rising
+                ? [theme.faint.opacity(0.24), theme.todayFill.opacity(0.16), Color.clear]
+                : [Color.clear, theme.todayFill.opacity(0.18), theme.faint.opacity(0.24)]
+            LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)
+                .frame(height: max(0, (rising ? min(height, y + 22) : height) - top)).offset(y: top)
+        }
     }
 
     private func nowIndicator(_ minute: Int) -> some View {
@@ -387,7 +390,7 @@ private struct RailBlockView: View {
                         Image(systemName: "trash").font(.system(size: 8.5, weight: .semibold)).foregroundStyle(theme.secondaryText)
                             .frame(width: 16, height: 16)
                             .background(theme.railBlock.opacity(0.88),
-                                        in: RoundedRectangle(cornerRadius: theme.tileRadius == 0 ? 0 : theme.badgeRadius + 1, style: .continuous))
+                                        in: RoundedRectangle(cornerRadius: theme.corner(theme.badgeRadius + 1), style: .continuous))
                     }
                     .buttonStyle(.plain).help("删除此项（可撤销）")
                     .padding(.trailing, 4)
@@ -440,7 +443,7 @@ private struct RailBlockView: View {
         ZStack {
             Color.clear
             if hoveredEdge == edge {
-                RoundedRectangle(cornerRadius: theme.tileRadius == 0 ? 0 : 1, style: .continuous)
+                RoundedRectangle(cornerRadius: theme.corner(1), style: .continuous)
                     .fill(theme.accent.opacity(0.75))
                     .frame(width: min(22, max(10, width * 0.22)), height: 2)
             }

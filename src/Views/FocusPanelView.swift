@@ -9,7 +9,7 @@ struct FocusPanelView: View {
     @State private var timeHovered = false
 
     var body: some View {
-        let chipShape = RoundedRectangle(cornerRadius: theme.tileRadius == 0 ? 0 : 999, style: .continuous)
+        let chipShape = RoundedRectangle(cornerRadius: theme.corner(999), style: .continuous)
         VStack(spacing: Theme.planTitleGap) {
             CardHeader("沙漏") {
                 if let task = focus.boundTask {
@@ -74,7 +74,7 @@ struct FocusPanelView: View {
     }
 
     private func compactBar(at now: Date) -> some View {
-        let shape = RoundedRectangle(cornerRadius: theme.tileRadius == 0 ? 0 : 999, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: theme.corner(999), style: .continuous)
         return HStack(spacing: 6) {
             timeText(now, size: 15)
             controlCluster(btn: 16, playBtn: 19, boxed: true)
@@ -102,7 +102,7 @@ struct FocusPanelView: View {
 
     private func controlCluster(btn: CGFloat, playBtn: CGFloat, boxed: Bool) -> some View {
         let locked = focus.phase != .idle
-        let boxShape = RoundedRectangle(cornerRadius: theme.tileRadius == 0 ? 0 : 999, style: .continuous)
+        let boxShape = RoundedRectangle(cornerRadius: theme.corner(999), style: .continuous)
         return HStack(spacing: 3) {
             FocusClusterButton(symbol: "minus", size: btn, help: "减 5 分钟", disabled: locked) {
                 focus.adjust(by: -5)
@@ -138,7 +138,7 @@ private struct FocusClusterButton: View {
     @State private var hovered = false
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: theme.tileRadius == 0 ? 0 : size / 2, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: theme.corner(size / 2), style: .continuous)
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: max(7.5, size * 0.44), weight: .semibold))

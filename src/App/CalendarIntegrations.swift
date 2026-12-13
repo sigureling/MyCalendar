@@ -10,7 +10,7 @@ enum CalendarIntegrations {
         DockItem(id: "travel", title: "旅行", icon: AnyView(TravelMark()), open: { Travel.shared.show(root: DataFile.locateRoot()) }),
         DockItem(id: "album", title: "暗房", icon: AnyView(AlbumMark()), open: Album.shared.show),
         DockItem(id: "books", title: "书房", icon: AnyView(BookMark()), open: { Books.shared.show(root: DataFile.locateRoot()) }),
-        DockItem(id: "research", title: "科研", icon: AnyView(ResearchMark()), open: { Research.shared.show(root: DataFile.locateRoot()) }),
+        DockItem(id: "research", title: "科研", icon: AnyView(ResearchMark()), open: { Research.shared.show() }),
     ]
 
     static func setTheme(_ style: VisualStyle) {

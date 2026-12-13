@@ -23,7 +23,7 @@ private struct DockCard: View {
     @State private var hovering = false
 
     var body: some View {
-        let iconRadius: CGFloat = theme.tileRadius == 0 ? 0 : theme.tileRadius + 1
+        let iconRadius: CGFloat = theme.corner(theme.tileRadius + 1)
         VStack(spacing: 7) {
             item.icon.frame(width: 26, height: 20).offset(y: 0.5).frame(width: 34, height: 34)
                 .background(theme.cozyWall, in: RoundedRectangle(cornerRadius: iconRadius, style: .continuous))

@@ -114,8 +114,8 @@ struct DayCellView: View {
     private var agendaMark: some View {
         let allDone = model.agenda.allSatisfy(\.task.done)
         let tone = allDone ? theme.done : theme.railTone
-        let dotRadius: CGFloat = theme.tileRadius == 0 ? 0 : 1.75
-        let barRadius: CGFloat = theme.tileRadius == 0 ? 0 : 1.5
+        let dotRadius: CGFloat = theme.corner(1.75)
+        let barRadius: CGFloat = theme.corner(1.5)
         return HStack(spacing: 2.5) {
             RoundedRectangle(cornerRadius: dotRadius, style: .continuous)
                 .fill(tone.opacity(allDone ? 0.78 : 0.85))
@@ -179,7 +179,7 @@ struct DayCellView: View {
                    height: model.isToday ? Theme.todayCircleSize : nil)
             .background {
                 if model.isToday {
-                    RoundedRectangle(cornerRadius: theme.tileRadius == 0 ? 0 : theme.badgeRadius + 1, style: .continuous)
+                    RoundedRectangle(cornerRadius: theme.corner(theme.badgeRadius + 1), style: .continuous)
                         .fill(theme.accent)
                 }
             }

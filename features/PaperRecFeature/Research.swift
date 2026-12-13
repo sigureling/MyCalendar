@@ -32,7 +32,7 @@ public final class Research {
         shelf.applyStyle(theme)
     }
 
-    public func show(root: URL) {
+    public func show() {
         if window == nil {
             let notion = NotionPage()
             self.notion = notion

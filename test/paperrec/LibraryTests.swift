@@ -31,7 +31,7 @@ import Testing
         let library = Library(papers: [paper("P1", "Old", date: "2019"), paper("P2", "Newer", date: "2024-06"),
                                        paper("P3", "Newest", date: "2024-07-02", pdf: true)], folders: [])
         #expect(Library.year("2024-07-02") == 2024 && Library.year("Spring 2021") == 2021)
-        #expect(library.items.map(\.id) == ["P3", "P2", "P1"] && library.items.first?.hasPDF == true)
+        #expect(library.items.map(\.id) == ["P3", "P2", "P1"] && library.items.first?.pdfPath != nil)
         #expect(library.items.first { $0.id == "P1" }?.yearText == "2019")
     }
 

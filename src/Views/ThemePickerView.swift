@@ -39,8 +39,8 @@ private struct StyleCard: View {
 
     var body: some View {
         let preview = Theme.style(candidate)
-        let cardShape = RoundedRectangle(cornerRadius: preview.tileRadius == 0 ? 0 : max(4, preview.tileRadius), style: .continuous)
-        let outerShape = RoundedRectangle(cornerRadius: activeTheme.tileRadius == 0 ? 0 : 9, style: .continuous)
+        let cardShape = RoundedRectangle(cornerRadius: preview.corner(max(4, preview.tileRadius)), style: .continuous)
+        let outerShape = RoundedRectangle(cornerRadius: activeTheme.corner(9), style: .continuous)
         Button(action: action) {
             VStack(alignment: .leading, spacing: 6) {
                 previewThumb(preview, shape: cardShape)
@@ -65,7 +65,7 @@ private struct StyleCard: View {
     }
 
     private func previewThumb(_ preview: Theme, shape: RoundedRectangle) -> some View {
-        let barRadius: CGFloat = preview.tileRadius == 0 ? 0 : 1.25
+        let barRadius: CGFloat = preview.corner(1.25)
         return ZStack {
             shape.fill(preview.card)
             HStack(spacing: 4) {
@@ -96,7 +96,7 @@ private struct StyleCard: View {
 
     private func sampleTile<Content: View>(_ preview: Theme, today: Bool,
                                            @ViewBuilder _ content: () -> Content) -> some View {
-        let tile = RoundedRectangle(cornerRadius: preview.tileRadius == 0 ? 0 : max(1.5, preview.tileRadius * 0.45), style: .continuous)
+        let tile = RoundedRectangle(cornerRadius: preview.corner(max(1.5, preview.tileRadius * 0.45)), style: .continuous)
         return content().padding(5).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(preview.tile, in: tile).background(today ? preview.todayFill : Color.clear, in: tile)
             .overlay(tile.strokeBorder(today ? preview.todayBorder : preview.tileBorder,

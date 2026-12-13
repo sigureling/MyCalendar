@@ -24,6 +24,7 @@ struct Theme: Equatable, Sendable {
     let tileRadius: CGFloat
     var badgeRadius: CGFloat { min(tileRadius, 2) }
     var activeBorderWidth: CGFloat { borderWidth > 0.8 ? 1.8 : 1.25 }
+    func corner(_ value: CGFloat) -> CGFloat { tileRadius == 0 ? 0 : value }
     static let checkCornerRatio: CGFloat = 0.22
     static let todayBorderWidth: CGFloat = 1.5
     static let monoDesign: Font.Design = .monospaced

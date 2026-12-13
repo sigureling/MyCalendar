@@ -1,9 +1,30 @@
+import AppKit
 import SwiftUI
 
 struct HabitStatsView: View {
+    @Environment(\.theme) private var theme
     let rows: [PlanStats.Row]
     let editField: EditField?
     let store: DataStore
+    let width: CGFloat
+
+    private var available: CGFloat {
+        max(0, width - Theme.planPaddingH * 2 - 1)
+    }
+
+    private var heat: CGFloat {
+        max(available / 6, Theme.habitHeatWidth + Theme.habitCellInset * 2)
+    }
+
+    private var name: CGFloat {
+        let font = theme.nsFont(size: Theme.planTextSize)
+        let longest = rows.map { ($0.task.title as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        return min(available / 3, longest.rounded(.up) + Theme.habitCellInset * 2)
+    }
+
+    private var requirement: CGFloat {
+        max(0, available - heat - name)
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -12,19 +33,21 @@ struct HabitStatsView: View {
                     HabitNameCell(row: row, editing: editField == .title(row.id), store: store)
                 }
             }
+            .frame(width: name)
             Hairline(vertical: true)
             column {
                 ForEach(rows, id: \.id) { row in
                     HabitRequirementCell(row: row, editing: editField == .requirement(row.id), store: store)
                 }
             }
+            .frame(width: requirement)
             Hairline(vertical: true)
             column {
                 ForEach(rows, id: \.id) { row in
                     HabitHeatCell(row: row, store: store)
                 }
             }
-            .frame(width: Theme.habitHeatWidth + Theme.habitCellInset * 2)
+            .frame(width: heat)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
@@ -77,7 +100,7 @@ private struct HabitHeatStrip: View {
     }
 
     private func bar(done: Bool, emphasized: Bool, interactive: Bool, today: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: theme.tileRadius == 0 ? 0 : 2.5, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: theme.corner(2.5), style: .continuous)
         let fill: Color = done
             ? theme.done.opacity(emphasized ? 1 : 0.82)
             : (today ? theme.todayFill : theme.faint)
@@ -105,41 +128,66 @@ private struct HabitNameCell: View {
     @State private var hovered = false
 
     var body: some View {
-        HabitName(task: row.task, done: row.done, editing: editing, store: store)
-            .habitCell($hovered)
-            .overlay(alignment: .trailing) {
-                if hovered && !editing {
-                    HStack(spacing: 0) {
-                        LinearGradient(colors: [Color.clear, theme.planTile], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: 10)
-                            .allowsHitTesting(false)
-                        Button { store.removeTask(TaskReference(target: .daily, id: row.id)) } label: {
-                            Image(systemName: "trash")
-                                .font(.system(size: Theme.smallSize))
-                                .foregroundStyle(theme.secondaryText)
-                                .frame(width: 16, height: 16)
-                                .background(theme.planTile.opacity(0.92),
-                                            in: RoundedRectangle(cornerRadius: theme.badgeRadius, style: .continuous))
-                        }
-                        .buttonStyle(.plain)
-                        .help("删除此项（可撤销）")
-                    }
-                    .padding(.trailing, Theme.habitHoverInset)
-                    .transition(.opacity)
-                }
+        Group {
+            if editing {
+                TaskEditorView(initialText: row.task.text, caretLine: nil, target: .daily,
+                               store: store, field: .title(row.id), fontSize: Theme.planTextSize)
+            } else {
+                TaskTitleText(text: row.text, dimmed: false, size: Theme.planTextSize)
+                    .opacity(row.done ? 0.72 : 1)
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2) { store.beginEditing(.daily, field: .title(row.id)) }
             }
+        }
+        .habitCell($hovered)
+        .overlay(alignment: .trailing) {
+            if hovered && !editing {
+                HStack(spacing: 0) {
+                    LinearGradient(colors: [Color.clear, theme.planTile], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 10)
+                        .allowsHitTesting(false)
+                    Button { store.removeTask(TaskReference(target: .daily, id: row.id)) } label: {
+                        Image(systemName: "trash")
+                            .font(.system(size: Theme.smallSize))
+                            .foregroundStyle(theme.secondaryText)
+                            .frame(width: 16, height: 16)
+                            .background(theme.planTile.opacity(0.92),
+                                        in: RoundedRectangle(cornerRadius: theme.badgeRadius, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .help("删除此项（可撤销）")
+                }
+                .padding(.trailing, Theme.habitHoverInset)
+                .transition(.opacity)
+            }
+        }
     }
 }
 
 private struct HabitRequirementCell: View {
+    @Environment(\.theme) private var theme
     let row: PlanStats.Row
     let editing: Bool
     let store: DataStore
     @State private var hovered = false
 
     var body: some View {
-        HabitRequirement(task: row.task, done: row.done, editing: editing, store: store)
-            .habitCell($hovered)
+        Group {
+            if editing {
+                TaskEditorView(initialText: row.task.requirement ?? "", caretLine: nil, target: .daily,
+                               store: store, field: .requirement(row.id), fontSize: Theme.planTextSize)
+            } else {
+                Text(row.task.requirement ?? "")
+                    .font(.system(size: Theme.planTextSize, design: theme.bodyDesign))
+                    .foregroundStyle(theme.text)
+                    .lineLimit(1).truncationMode(.tail)
+                    .opacity(row.done ? 0.72 : 1)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2) { store.beginEditing(.daily, field: .requirement(row.id)) }
+            }
+        }
+        .habitCell($hovered)
     }
 }
 
@@ -155,6 +203,7 @@ private struct HabitHeatCell: View {
             onToggleToday: { store.toggle(.daily, id: row.id) },
             onToggleYesterday: { store.toggleHabit(row.id, on: PlanStats.yesterdayKey(store.today)) }
         )
+        .frame(maxWidth: .infinity, alignment: .center)
         .habitCell($hovered)
     }
 }
@@ -166,49 +215,6 @@ private extension View {
             .frame(height: Theme.planRowHeight)
             .hoverHighlight(hovered, radius: \.badgeRadius)
             .padding(.horizontal, Theme.habitHoverInset)
-    }
-}
-
-private struct HabitName: View {
-    let task: TaskItem
-    let done: Bool
-    let editing: Bool
-    let store: DataStore
-
-    var body: some View {
-        if editing {
-            TaskEditorView(initialText: task.text, caretLine: nil, target: .daily,
-                           store: store, field: .title(task.id), fontSize: Theme.planTextSize)
-        } else {
-            TaskTitleText(text: task.title, dimmed: false, size: Theme.planTextSize)
-                .opacity(done ? 0.72 : 1)
-                .contentShape(Rectangle())
-                .onTapGesture(count: 2) { store.beginEditing(.daily, field: .title(task.id)) }
-        }
-    }
-}
-
-private struct HabitRequirement: View {
-    @Environment(\.theme) private var theme
-    let task: TaskItem
-    let done: Bool
-    let editing: Bool
-    let store: DataStore
-
-    var body: some View {
-        if editing {
-            TaskEditorView(initialText: task.requirement ?? "", caretLine: nil, target: .daily,
-                           store: store, field: .requirement(task.id), fontSize: Theme.planTextSize)
-        } else {
-            Text(task.requirement ?? "")
-                .font(.system(size: Theme.planTextSize, design: theme.bodyDesign))
-                .foregroundStyle(theme.secondaryText)
-                .lineLimit(1).truncationMode(.tail)
-                .opacity(done ? 0.72 : 1)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture(count: 2) { store.beginEditing(.daily, field: .requirement(task.id)) }
-        }
     }
 }
 

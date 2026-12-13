@@ -16,7 +16,7 @@ struct PlanBarView: View {
     }
 
     private func column(_ title: String, width: CGFloat, target: EditTarget, history: [String: [String]] = [:]) -> some View {
-        return PlanColumn(title: title, width: width, edit: target, tasks: store.data.tasks(for: target), history: history, today: store.today,
+        PlanColumn(title: title, width: width, edit: target, tasks: store.data.tasks(for: target), history: history, today: store.today,
                           editing: store.isEditing(target, field: .list), editField: store.isEditing(target) ? store.editField : nil,
                           caret: store.editCaretLine, store: store, style: theme.style).equatable()
     }
@@ -53,7 +53,7 @@ private struct PlanColumn: View, @MainActor Equatable {
         } else if tasks.isEmpty {
             EmptyView()
         } else if edit == .daily {
-            HabitStatsView(rows: rows, editField: editField, store: store)
+            HabitStatsView(rows: rows, editField: editField, store: store, width: width)
         } else {
             TaskList(target: edit, tasks: tasks, store: store)
         }

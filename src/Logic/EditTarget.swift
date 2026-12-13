@@ -19,10 +19,7 @@ enum EditTarget: Hashable, Sendable {
 enum EditField: Hashable, Sendable {
     case list
     case title(UUID)
-
-    var taskID: UUID? {
-        if case .title(let id) = self { id } else { nil }
-    }
+    case requirement(UUID)
 }
 
 struct TaskReference: Hashable, Sendable {

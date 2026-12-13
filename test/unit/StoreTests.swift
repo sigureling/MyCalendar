@@ -158,6 +158,21 @@ import Testing
         }
     }
 
+    @Test func habitRequirementEdits() {
+        withStore { store in
+            store.addTask(.daily, text: "跑步", edit: false)
+            let run = store.data.daily[0].id
+            store.beginEditing(.daily, field: .requirement(run))
+            store.commit(.daily, text: "每周三次", field: .requirement(run))
+            #expect(store.data.daily.first?.requirement == "每周三次" && store.data.daily.first?.text == "跑步")
+            store.saver.saveNow()
+            #expect(DataStore(root: store.saver.file.root).data.daily.first?.requirement == "每周三次")
+            store.beginEditing(.daily, field: .requirement(run))
+            store.commit(.daily, text: "  ", field: .requirement(run))
+            #expect(store.data.daily.first?.requirement == nil, "清空即删键")
+        }
+    }
+
     @Test func rolloverEndsEditingAndClearsUndo() {
         let root = makeTempRoot()
         defer { cleanupTempRoot(root) }

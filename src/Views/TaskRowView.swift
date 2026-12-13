@@ -129,18 +129,19 @@ extension View {
             })
     }
 
-    func hoverHighlight(_ hovered: Binding<Bool>) -> some View {
-        modifier(HoverHighlightModifier(hovered: hovered))
+    func hoverHighlight(_ hovered: Binding<Bool>, radius: KeyPath<Theme, CGFloat> = \.tileRadius) -> some View {
+        modifier(HoverHighlightModifier(hovered: hovered, radius: radius))
     }
 }
 
 private struct HoverHighlightModifier: ViewModifier {
     @Environment(\.theme) private var theme
     @Binding var hovered: Bool
+    let radius: KeyPath<Theme, CGFloat>
 
     func body(content: Content) -> some View {
         content
-            .background(RoundedRectangle(cornerRadius: theme.tileRadius, style: .continuous)
+            .background(RoundedRectangle(cornerRadius: theme[keyPath: radius], style: .continuous)
                 .fill(hovered ? theme.hover : Color.clear)).contentShape(Rectangle()).onHover { hovered = $0 }
             .animation(.easeOut(duration: 0.12), value: hovered)
     }

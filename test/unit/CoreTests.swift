@@ -34,7 +34,6 @@ import Testing
         #expect(rows[0].streak == 2 && rows[0].yesterdayEditable)
         #expect(PlanStats.recentDays(today).map(Dates.key).last == "2026-10-13")
         #expect(PlanStats.rows(history: [:], daily: [], today: today).isEmpty)
-        #expect([1, 4, 5, 10].map { PlanStats.leftCount($0, perColumn: 4) } == [1, 4, 4, 5])
 
         let same = TaskItem(text: "跑步", created: "2026-10-08")
         let rows2 = PlanStats.rows(history: history, daily: [TaskItem(id: id, text: "跑步", created: "2026-10-08"),

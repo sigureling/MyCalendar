@@ -144,11 +144,12 @@ struct Theme: Equatable, Sendable {
     static let planPaddingH: CGFloat = 12
     static let planPaddingV: CGFloat = 7
     static let planTitleGap: CGFloat = 5
-    static let habitColumnGap: CGFloat = 12
-    static let habitRowsPerColumn = 4
     static let heatBarWidth: CGFloat = 9
     static let heatBarHeight: CGFloat = 9
     static let heatBarSpacing: CGFloat = 3
+    static let habitHeatWidth: CGFloat = heatBarWidth * 7 + heatBarSpacing * 6
+    static let habitCellInset: CGFloat = 8
+    static let habitHoverInset: CGFloat = 3
     static let todayCircleSize: CGFloat = 20
     static let planCircleSize: CGFloat = 10
     static let circleInset: CGFloat = 3

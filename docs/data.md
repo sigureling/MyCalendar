@@ -19,7 +19,7 @@ JSON 均为 UTF-8、缩进、键排序、不转义斜杠，不进 git。
 - 日期键 `yyyy-MM-dd`（本地）。`settings` 与 `days` 必须存在；其余缺省为空，空集合不写键，未知键忽略。
 - `settings` 各项可省：无 `referenceDate` 不显示周数；`style` 默认 `film` 时省略，粗犷风格写 `"brutal"`；`windowSize` 为整数宽高，无则用默认尺寸。
 - `days` 按时间排序、空数组删键；`dailyHistory` 记去重的大写习惯 UUID；`birthdays` 的 2 月 29 日仅闰年显示；`notes` 去首尾空白，清空即删键。
-- **任务**：`id`（列表内唯一 UUID，重复视为非法）、`text`（单行，行首时间前缀驱动色块与提醒）、`done`（仅完成时写 `true`，习惯不写）、`created`（仅习惯，创建日期）。
+- **任务**：`id`（列表内唯一 UUID，重复视为非法）、`text`（单行，行首时间前缀驱动色块与提醒）、`done`（仅完成时写 `true`，习惯不写）、`created`（仅习惯，创建日期）、`requirement`（仅习惯，要求文本，空则省）。习惯的 `text` 是纯名称，不解析时间。
 
 **备份 `backups/`**：`mycalendar-YYYY-MM-DD.json` 每日快照留 30 份；`corrupt-*.json` 损坏文件原样隔离、`conflict-*.json` 仅在有未落盘本地草稿遭遇外部修改时写入，均永久保留。主文件缺失或损坏时从最近快照恢复；无快照则缺失建空文件、损坏保留原样并暂停自动保存直到用户编辑。
 

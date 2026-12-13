@@ -16,10 +16,9 @@ struct PlanBarView: View {
     }
 
     private func column(_ title: String, width: CGFloat, target: EditTarget, history: [String: [String]] = [:]) -> some View {
-        let editingTask = store.editing == target ? store.editField.taskID : nil
         return PlanColumn(title: title, width: width, edit: target, tasks: store.data.tasks(for: target), history: history, today: store.today,
-                          editing: store.isEditing(target, field: .list), editingTask: editingTask, caret: store.editCaretLine,
-                          store: store, style: theme.style).equatable()
+                          editing: store.isEditing(target, field: .list), editField: store.isEditing(target) ? store.editField : nil,
+                          caret: store.editCaretLine, store: store, style: theme.style).equatable()
     }
 }
 
@@ -32,7 +31,7 @@ private struct PlanColumn: View, @MainActor Equatable {
     let history: [String: [String]]
     let today: Date
     let editing: Bool
-    let editingTask: UUID?
+    let editField: EditField?
     let caret: Int?
     let store: DataStore
     let style: VisualStyle
@@ -42,7 +41,7 @@ private struct PlanColumn: View, @MainActor Equatable {
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.title == rhs.title && lhs.width == rhs.width && lhs.edit == rhs.edit
             && lhs.tasks == rhs.tasks && lhs.history == rhs.history && lhs.today == rhs.today
-            && lhs.editing == rhs.editing && lhs.editingTask == rhs.editingTask
+            && lhs.editing == rhs.editing && lhs.editField == rhs.editField
             && lhs.caret == rhs.caret && lhs.style == rhs.style
     }
 
@@ -54,7 +53,7 @@ private struct PlanColumn: View, @MainActor Equatable {
         } else if tasks.isEmpty {
             EmptyView()
         } else if edit == .daily {
-            HabitStatsView(rows: rows, editingTask: editingTask, store: store)
+            HabitStatsView(rows: rows, editField: editField, store: store)
         } else {
             TaskList(target: edit, tasks: tasks, store: store)
         }

@@ -22,10 +22,6 @@ enum PlanStats {
         Dates.key(Dates.calendar.date(byAdding: .day, value: -1, to: today) ?? today)
     }
 
-    static func leftCount(_ count: Int, perColumn: Int) -> Int {
-        min(count, max(perColumn, (count + 1) / 2))
-    }
-
     static func rows(history: [String: [String]], daily: [TaskItem], today: Date) -> [Row] {
         guard !daily.isEmpty else { return [] }
         let past = recentDays(today).dropLast().map(Dates.key)

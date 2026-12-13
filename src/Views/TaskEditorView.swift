@@ -134,7 +134,7 @@ struct TaskEditorView: NSViewRepresentable {
         }
 
         func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
-            guard case .title = field,
+            guard field != .list,
                   commandSelector == #selector(NSResponder.insertNewline(_:)),
                   !textView.hasMarkedText() else { return false }
             textView.window?.makeFirstResponder(nil)

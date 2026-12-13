@@ -26,6 +26,9 @@ struct EditSession: Equatable, Sendable {
                 text = raw
                 preservedPrefix = nil
             }
+        case .requirement(let id):
+            text = tasks.first { $0.id == id }?.requirement ?? ""
+            preservedPrefix = nil
         }
         self.caretLine = caretLine
     }
@@ -34,6 +37,7 @@ struct EditSession: Equatable, Sendable {
         switch field {
         case .list: !target.usesItemEditing
         case .title(let id): target.usesItemEditing && data.task(TaskReference(target: target, id: id)) != nil
+        case .requirement(let id): target == .daily && data.task(TaskReference(target: target, id: id)) != nil
         }
     }
 
@@ -58,6 +62,11 @@ struct EditSession: Equatable, Sendable {
                 return DaySchedule.lines(tasks, timed: true).map(\.task)
             }
             tasks[i].text = cleaned
+            return tasks
+        case .requirement(let id):
+            guard let i = tasks.firstIndex(where: { $0.id == id }) else { return tasks }
+            let cleaned = Self.flatten(text)
+            tasks[i].requirement = cleaned.isEmpty ? nil : cleaned
             return tasks
         }
     }

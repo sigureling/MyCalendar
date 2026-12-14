@@ -17,7 +17,7 @@ import Testing
         models.first { $0.key == key }
     }
 
-    @Test func monthGridSemantics() {
+    @Test func monthGridDaysAndWeekOffsets() {
         let days = monthDays()
         #expect(days.count == 35)
         #expect(days.first?.key == "2026-09-28" && days.last?.key == "2026-11-01")
@@ -44,15 +44,13 @@ import Testing
         let marked = monthDays(marks: ["2026-10-01": HolidayMark(title: "假期", isWorkday: false)],
                                birthdays: birthdays)
         #expect(day(marked, "2026-10-01")?.subtext == "假期", "系统节假日优先于生日")
-    }
 
-    @Test func tasksAndWeekOffsets() {
         var data = CalendarData()
         data.setTasks([TaskItem(text: "甲"), TaskItem(text: "乙")], on: "2026-10-13")
         data.settings.referenceDate = "2026-10-01"
         let grid = MonthModel.grid(displayMonth: testDate("2026-10-01"), todayKey: "2026-10-13",
                                    data: data, holidays: [:])
-        #expect(grid.days.first { $0.key == "2026-10-13" }?.agenda.map(\.task.text) == ["甲", "乙"])
+        #expect(day(grid.days, "2026-10-13")?.agenda.map(\.task.text) == ["甲", "乙"])
         #expect(grid.weekOffsets == [0, 1, 2, 3, 4])
         data.settings.referenceDate = "2026-10-15"
         #expect(MonthModel.grid(displayMonth: testDate("2026-10-01"), todayKey: "2026-10-13",
@@ -163,7 +161,7 @@ import Testing
         #expect(DayTimeRail.quickSpan(column: 0, y: 555, height: 740) == (600, 660))
     }
 
-    @Test @MainActor func planTimeCreatesAndEditsInline() {
+    @Test func dayPlanningAndEditing() {
         withStore { store in
             let dayKey = "2026-10-26"
             let target = EditTarget.day(dayKey)
@@ -188,9 +186,6 @@ import Testing
             store.undo()
             #expect(store.data.tasks(on: dayKey).isEmpty)
         }
-    }
-
-    @Test @MainActor func dayPlanKeepsTimeOrder() {
         withStore { store in
             let dayKey = "2026-10-26"
             let target = EditTarget.day(dayKey)

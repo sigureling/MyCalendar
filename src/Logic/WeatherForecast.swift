@@ -31,14 +31,8 @@ enum WeatherKind: String, Equatable, Sendable, CaseIterable {
 
 enum WeatherForecast {
     private struct Response: Decodable {
-        struct Daily: Decodable {
-            let time: [String]
-            let weather_code: [Int?]
-        }
-        struct Current: Decodable {
-            let time: String
-            let weather_code: Int?
-        }
+        struct Daily: Decodable { let time: [String]; let weather_code: [Int?] }
+        struct Current: Decodable { let time: String; let weather_code: Int? }
         let daily: Daily
         let current: Current?
     }
@@ -51,10 +45,9 @@ enum WeatherForecast {
         }
         var result: [String: WeatherKind] = [:]
         for (day, code) in zip(daily.time, daily.weather_code) {
-            if let code, let kind = WeatherKind(code: code), let date = Dates.date(fromKey: day),
-               Dates.key(date) == day {
-                result[day] = kind
-            }
+            guard let code, let kind = WeatherKind(code: code), let date = Dates.date(fromKey: day),
+                  Dates.key(date) == day else { continue }
+            result[day] = kind
         }
         if let current = response.current, let code = current.weather_code, let kind = WeatherKind(code: code) {
             let day = String(current.time.prefix(10))

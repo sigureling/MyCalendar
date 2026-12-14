@@ -29,8 +29,8 @@ struct DataFile {
 
         var needsSave: Bool {
             switch outcome {
-            case .loaded, .corrupt, .unreadable: false
             case .firstRun, .recovered: true
+            default: false
             }
         }
     }

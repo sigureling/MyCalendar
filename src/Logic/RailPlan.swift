@@ -2,14 +2,6 @@ enum RailPlan {
     static let openEndMinutes = 30
     static let fallbackDuration = 60
 
-    struct Resolved: Equatable, Sendable {
-        let task: TaskItem
-        let line: Int
-        let span: TimePrefix.Span
-        let start: Int
-        let end: Int
-    }
-
     struct Block: Equatable, Identifiable {
         let task: TaskItem
         let span: TimePrefix.Span
@@ -30,14 +22,16 @@ enum RailPlan {
         let bottom: Int
     }
 
-    static func resolvedSpans(_ tasks: [TaskItem]) -> [Resolved] {
-        var resolved: [Resolved] = []
+    private static let cuts = [DayTimeRail.origin, DayTimeRail.origin + DayTimeRail.columnMinutes, 1440]
+
+    private static func resolvedSpans(_ tasks: [TaskItem]) -> [(line: Int, task: TaskItem, span: TimePrefix.Span, start: Int, end: Int)] {
+        var resolved: [(line: Int, task: TaskItem, span: TimePrefix.Span, start: Int, end: Int)] = []
         var occupied: [(Int, Int)] = []
         var untimed: [(Int, TaskItem)] = []
         for (line, task) in tasks.enumerated() {
             if let span = TimePrefix.parse(task.text) {
                 let end = span.end ?? min(1440, span.start + openEndMinutes)
-                resolved.append(Resolved(task: task, line: line, span: span, start: span.start, end: end))
+                resolved.append((line, task, span, span.start, end))
                 occupied.append((span.start, end))
             } else {
                 untimed.append((line, task))
@@ -52,7 +46,7 @@ enum RailPlan {
             let start = min(1440 - openEndMinutes, cursor)
             let end = min(1440, start + fallbackDuration)
             let span = TimePrefix.Span(start: start, end: end, body: task.title)
-            resolved.append(Resolved(task: task, line: line, span: span, start: start, end: end))
+            resolved.append((line, task, span, start, end))
             occupied.append((start, end))
             cursor = end
         }
@@ -63,7 +57,7 @@ enum RailPlan {
         var blocks: [Block] = []
         for item in resolvedSpans(tasks) {
             var a = item.start
-            for cut in [DayTimeRail.origin, DayTimeRail.origin + DayTimeRail.columnMinutes, 1440] where a < min(item.end, cut) {
+            for cut in cuts where a < min(item.end, cut) {
                 let b = min(item.end, cut)
                 let slot = DayTimeRail.slot(a)
                 blocks.append(Block(task: item.task, span: item.span, resolvedEnd: item.end,
@@ -92,11 +86,9 @@ enum RailPlan {
             }
             for var block in sorted {
                 if block.top >= groupEnd { close() }
-                if let free = laneEnds.firstIndex(where: { $0 <= block.top }) {
-                    block.lane = free; laneEnds[free] = block.bottom
-                } else {
-                    block.lane = laneEnds.count; laneEnds.append(block.bottom)
-                }
+                let free = laneEnds.firstIndex { $0 <= block.top } ?? laneEnds.count
+                block.lane = free
+                if free == laneEnds.count { laneEnds.append(block.bottom) } else { laneEnds[free] = block.bottom }
                 groupEnd = max(groupEnd, block.bottom)
                 group.append(block)
             }

@@ -74,18 +74,13 @@ struct OnlinePane: View {
 
 @MainActor
 final class OnlineShelf {
-    private static let keeping = 3
     private var pages: [String: WebPage] = [:]
-    private var order: [String] = []
     private var theme = PaperTheme.fallback
 
     func page(for site: OnlineSite) -> WebPage {
-        order.removeAll { $0 == site.id }
-        order.append(site.id)
         if let page = pages[site.id] { return page }
         let page = WebPage(site: site, theme: theme)
         pages[site.id] = page
-        while order.count > Self.keeping { pages.removeValue(forKey: order.removeFirst())?.close() }
         return page
     }
 
@@ -97,7 +92,6 @@ final class OnlineShelf {
     func close() {
         for page in pages.values { page.close() }
         pages.removeAll()
-        order.removeAll()
     }
 }
 
@@ -114,7 +108,7 @@ final class WebPage: NSObject, ObservableObject, WKUIDelegate, WKNavigationDeleg
     private var theme: PaperTheme
     private var libraryIDs: Set<String> = []
     private var pageIDs: Set<String> = []
-    private var marked: Set<String> = []
+    private var marked: [String] = []
     private var watches: [NSKeyValueObservation] = []
 
     init(site: OnlineSite, theme: PaperTheme = .fallback) {
@@ -172,8 +166,8 @@ final class WebPage: NSObject, ObservableObject, WKUIDelegate, WKNavigationDeleg
 
     private func sendMarks() {
         let fresh = libraryIDs.intersection(pageIDs).sorted()
-        guard Set(fresh) != marked else { return }
-        marked = Set(fresh)
+        guard fresh != marked else { return }
+        marked = fresh
         ImportBridge.mark(fresh, in: view)
     }
 

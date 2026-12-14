@@ -100,8 +100,8 @@ private struct RainyWindow: View {
                 inside.fill(Path(ellipseIn: CGRect(x: 28, y: 9, width: 7, height: 7)), with: .color(theme.cozyMoon))
                 inside.fill(Path(ellipseIn: CGRect(x: 30.2, y: 7.8, width: 6.4, height: 6.4)), with: skyFill)
             } else {
-                inside.fill(Path(ellipseIn: CGRect(x: 26, y: 7, width: 11, height: 11)), with: .color(theme.cozySun.opacity(0.35)))
-                inside.fill(Path(ellipseIn: CGRect(x: 28, y: 9, width: 7, height: 7)), with: .color(theme.cozySun))
+                inside.fill(Path(ellipseIn: CGRect(x: 26, y: 7, width: 11, height: 11)), with: .color(theme.sunFlat.opacity(0.35)))
+                inside.fill(Path(ellipseIn: CGRect(x: 28, y: 9, width: 7, height: 7)), with: .color(theme.sunFlat))
             }
 
             var rain = Path()
@@ -130,8 +130,8 @@ private struct RainyWindow: View {
 
             context.fill(Path(roundedRect: CGRect(x: 4, y: 33.5, width: 40, height: 4), cornerRadius: 2), with: .color(theme.cozySill))
 
-            context.fill(Path(roundedRect: CGRect(x: 11, y: 26, width: 8, height: 7.5), cornerRadius: 2), with: .color(theme.cozyMug))
-            context.stroke(Path(ellipseIn: CGRect(x: 17.6, y: 27.6, width: 3.6, height: 3.6)), with: .color(theme.cozyMug), lineWidth: 1.3)
+            context.fill(Path(roundedRect: CGRect(x: 11, y: 26, width: 8, height: 7.5), cornerRadius: 2), with: .color(theme.accent))
+            context.stroke(Path(ellipseIn: CGRect(x: 17.6, y: 27.6, width: 3.6, height: 3.6)), with: .color(theme.accent), lineWidth: 1.3)
             if playing {
                 var steam = Path()
                 for x in [13.5, 16.5] {
@@ -146,7 +146,7 @@ private struct RainyWindow: View {
                 var leaf = context
                 leaf.translateBy(x: center.x, y: center.y)
                 leaf.rotate(by: .degrees(angle))
-                leaf.fill(Path(ellipseIn: CGRect(x: -1.8, y: -3.6, width: 3.6, height: 7.2)), with: .color(theme.cozyLeaf))
+                leaf.fill(Path(ellipseIn: CGRect(x: -1.8, y: -3.6, width: 3.6, height: 7.2)), with: .color(theme.done))
             }
             var pot = Path()
             pot.move(to: CGPoint(x: 29.5, y: 27.5))

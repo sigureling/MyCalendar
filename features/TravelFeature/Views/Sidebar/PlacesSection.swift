@@ -7,7 +7,7 @@ struct PlacesSection: View {
     var body: some View {
         let places = store.allPlaces
         let tripsByPlace = store.tripsByPlace
-
+        let usedPlaceIDs = store.placeIDsInTrips
         DisclosureRow(isExpanded: model.placesExpanded, isSelected: isSelected(nil), toggle: { model.placesExpanded.toggle() },
                       select: { model.showPlaces(in: nil) }) {
             Label("地点", systemImage: "mappin.and.ellipse")
@@ -15,38 +15,34 @@ struct PlacesSection: View {
             Text("\(places.count)").foregroundStyle(.secondary).monospacedDigit()
             RowButton(symbol: "magnifyingglass", help: "搜索并保存地点（⌘F）", action: model.focusSearch)
         }
-
         if model.placesExpanded {
             ForEach(PlaceGrouping.groups(places)) { group in
-                groupRows(group, indent: 16, tripsByPlace: tripsByPlace)
+                groupRows(group, tripsByPlace: tripsByPlace, usedPlaceIDs: usedPlaceIDs)
             }
         }
     }
 
-    private func groupRows(_ group: PlaceGroup, indent: CGFloat, tripsByPlace: [UUID: [Trip]]) -> AnyView {
+    @ViewBuilder
+    private func groupRows(_ group: PlaceGroup, tripsByPlace: [UUID: [Trip]], usedPlaceIDs: Set<UUID>) -> some View {
         let expanded = model.expandedPlaceGroups.contains(group.scope)
-        return AnyView(Group {
-            groupDisclosure(group, expanded: expanded, indent: indent, tripsByPlace: tripsByPlace)
-            if expanded {
-                ForEach(group.subgroups) { groupRows($0, indent: indent + 16, tripsByPlace: tripsByPlace) }
-                ForEach(group.loosePlaces) { place in
-                    placeRow(place, trips: tripsByPlace[place.id] ?? [], indent: indent + 16)
-                }
+        groupDisclosure(group, expanded: expanded, usedPlaceIDs: usedPlaceIDs, indent: 16)
+        if expanded {
+            ForEach(group.subgroups) { sub in
+                let open = model.expandedPlaceGroups.contains(sub.scope)
+                groupDisclosure(sub, expanded: open, usedPlaceIDs: usedPlaceIDs, indent: 32)
+                if open { ForEach(sub.loosePlaces) { placeRow($0, trips: tripsByPlace[$0.id] ?? [], indent: 48) } }
             }
-        })
+            ForEach(group.loosePlaces) { placeRow($0, trips: tripsByPlace[$0.id] ?? [], indent: 32) }
+        }
     }
 
-    private func groupDisclosure(_ group: PlaceGroup, expanded: Bool, indent: CGFloat, tripsByPlace: [UUID: [Trip]]) -> some View {
+    private func groupDisclosure(_ group: PlaceGroup, expanded: Bool, usedPlaceIDs: Set<UUID>, indent: CGFloat) -> some View {
         DisclosureRow(isExpanded: expanded, isSelected: isSelected(group.scope), toggle: { model.toggleExpanded(group.scope) },
                       select: { model.showPlaces(in: group.scope) }) {
-            if case .country(let code) = group.scope {
-                Text(Geo.flag(code) ?? "🏳️").frame(width: 20)
-            }
+            if case .country(let code) = group.scope { Text(Geo.flag(code) ?? "🏳️").frame(width: 20) }
             Text(group.title).lineLimit(1)
-            let inTrips = group.places.filter { tripsByPlace[$0.id] != nil }.count
-            if inTrips > 0 {
-                Text("\(inTrips) 已加入").font(.caption2).foregroundStyle(Color.accentColor)
-            }
+            let inTrips = group.places.filter { usedPlaceIDs.contains($0.id) }.count
+            if inTrips > 0 { Text("\(inTrips) 已加入").font(.caption2).foregroundStyle(Color.accentColor) }
             Spacer()
             Text("\(group.places.count)").foregroundStyle(.secondary).monospacedDigit()
         }
@@ -85,13 +81,10 @@ struct PlaceRow: View {
                 tags
             }
             Spacer(minLength: 0)
-            if hovered || isSelected {
-                RowButton(symbol: "trash", help: "删除地点", action: onDelete)
-            }
+            if hovered || isSelected { RowButton(symbol: "trash", help: "删除地点", action: onDelete) }
         }
         .padding(.vertical, 3.5).padding(.horizontal, 6)
-        .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
-            .fill(isSelected ? Color.accentColor.opacity(0.18) : (hovered ? Color.primary.opacity(0.05) : .clear)))
+        .rowFill(selected: isSelected, hovered: hovered)
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
         .onTapGesture(perform: onSelect)

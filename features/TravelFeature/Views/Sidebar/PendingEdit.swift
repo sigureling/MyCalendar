@@ -9,8 +9,7 @@ enum PendingEdit {
     static func unregister(_ id: UUID) { commits[id] = nil; frames[id] = nil }
     static func setFrame(_ frame: CGRect, for id: UUID) { frames[id] = frame }
     static func flush() {
-        focusTask?.cancel()
-        focusTask = nil
+        focusTask?.cancel(); focusTask = nil
         for commit in Array(commits.values) { commit() }
     }
     static func focusSoon(_ focus: @escaping @MainActor () -> Void) {

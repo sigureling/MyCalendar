@@ -73,7 +73,6 @@ struct NoteEditor: View {
     var onEndEditing: (() -> Void)? = nil
     @FocusState private var focused: Bool
     @State private var draft = ""
-    @State private var original = ""
     @State private var editorID = UUID()
 
     private var isQuiet: Bool {
@@ -95,14 +94,12 @@ struct NoteEditor: View {
             .onExitCommand { focused = false }
             .onAppear {
                 draft = text
-                original = text
                 requestFocus()
             }
             .onChange(of: focusRequest) { requestFocus() }
-            .onChange(of: text) { if !focused { draft = text; original = text } }
+            .onChange(of: text) { if !focused { draft = text } }
             .onChange(of: focused) {
                 if focused {
-                    original = text
                     draft = text
                     PendingEdit.register(editorID) { [self] in commit() }
                     onBeginEditing?()
@@ -126,8 +123,7 @@ struct NoteEditor: View {
     }
 
     private func commit() {
-        guard draft != original else { return }
-        original = draft
+        guard draft != text else { return }
         text = draft
     }
 }
@@ -178,8 +174,9 @@ struct ExpandableNote: View {
     @State private var hovered = false
 
     var body: some View {
-        let hidden = hiddenLineCount
-        let isEmpty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isEmpty = trimmed.isEmpty
+        let hidden = isEmpty ? 0 : trimmed.components(separatedBy: .newlines).count - 1
         NoteEditor(text: $text,
                    quietWhenEmpty: true, lines: expanded ? editLines : 1...1, focusRequest: expanded,
                    onBeginEditing: { setExpanded(true) },
@@ -203,12 +200,6 @@ struct ExpandableNote: View {
             .onHover { hovered = $0 }
             .animation(.easeOut(duration: 0.14), value: hovered)
             .help(help)
-    }
-
-    private var hiddenLineCount: Int {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return 0 }
-        return trimmed.components(separatedBy: .newlines).count - 1
     }
 
     private func setExpanded(_ value: Bool) {

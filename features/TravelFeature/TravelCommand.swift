@@ -8,12 +8,15 @@ public enum TravelCommand {
         if let path = Offscreen.value("--export-pdf", in: args) {
             _ = NSApplication.shared
             NSApp.setActivationPolicy(.prohibited)
-            guard let data = seedData(root: root, real: args.contains("--real-data")) else { return 1 }
+            let real = args.contains("--real-data")
+            let url = real ? dataFile : root.appendingPathComponent("test/fixtures/travel.json")
+            guard let data = try? TravelStore.readData(at: url) else {
+                print(real ? "✗ 无法读取真实数据：\(url.path)" : "✗ 缺少演示数据：\(url.path)")
+                return 1
+            }
             return exportPDF(path: path, data: data)
         }
-        if args.contains("--verify-data") {
-            return verifyData(dataFile)
-        }
+        if args.contains("--verify-data") { return verifyData(dataFile) }
         return AgentCLI.run(args, fileURL: dataFile)
     }
 
@@ -26,22 +29,13 @@ public enum TravelCommand {
         var pdf: Data?, finished = false
         Task { pdf = await PDFExportController.render(tripID: trip.id, store: store); finished = true }
         let deadline = Date().addingTimeInterval(30)
-        while !finished, Date() < deadline { Offscreen.pump(0.05) }
+        while !finished, Date() < deadline { Offscreen.pump(0.01) }
         guard let pdf, (try? pdf.write(to: URL(fileURLWithPath: path))) != nil else {
             print("✗ 写入失败：\(path)")
             return 1
         }
         print("✓ PDF 已写入 \(path)")
         return 0
-    }
-
-    private static func seedData(root: URL, real: Bool) -> AppData? {
-        let url = real ? TravelStore.fileURL(root: root) : root.appendingPathComponent("test/fixtures/travel.json")
-        guard let data = try? TravelStore.readData(at: url) else {
-            print(real ? "✗ 无法读取真实数据：\(url.path)" : "✗ 缺少演示数据：\(url.path)")
-            return nil
-        }
-        return data
     }
 
     private static func verifyData(_ url: URL) -> Int32 {
@@ -56,7 +50,7 @@ public enum TravelCommand {
             let stopCount = data.trips.reduce(0) { $0 + $1.stops.count }
             print("地点: \(data.places.count)（未加入旅行 \(data.places.filter { !used.contains($0.id) }.count)），旅行: \(data.trips.count)，站点: \(stopCount)")
             let issues = data.validationIssues
-            if !issues.isEmpty {
+            guard issues.isEmpty else {
                 issues.forEach { print("✗ \($0)") }
                 return 1
             }

@@ -18,6 +18,7 @@ struct ShotDay: Identifiable {
     let day: Date
     let start: Int
     let items: [AlbumEntry]
+    let aspects: [CGFloat]
     var id: Date { day }
 }
 
@@ -26,10 +27,14 @@ struct ShotDay: Identifiable {
 final class AlbumModel {
     let root: URL
     private(set) var library = AlbumLibrary()
-    private(set) var folder: URL
+    private(set) var folder: URL {
+        didSet { shelf = AlbumLibrary.shelf(of: folder, root: root) }
+    }
+    private(set) var shelf: AlbumShelf?
     private(set) var entries: [AlbumEntry] = []
     private(set) var visible: [AlbumEntry] = []
     private(set) var groupedDays: [ShotDay] = []
+    private(set) var cameras: [String] = []
     var selection: Set<URL> = []
     var filter = AlbumFilter.all {
         didSet { rebuildGroups() }
@@ -40,13 +45,12 @@ final class AlbumModel {
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var measureTask: Task<Void, Never>?
     @ObservationIgnored private var cache: [URL: (stamp: Date?, entries: [AlbumEntry])] = [:]
+    @ObservationIgnored private var layouts: [Date: (aspects: [CGFloat], width: CGFloat, target: CGFloat, spacing: CGFloat, rows: [JustifiedRow])] = [:]
 
     init(root: URL) {
         self.root = root
         folder = root
     }
-
-    var shelf: AlbumShelf? { AlbumLibrary.shelf(of: folder, root: root) }
 
     var title: String { folder == root ? "暗房" : folder.lastPathComponent }
 
@@ -60,10 +64,26 @@ final class AlbumModel {
         var start = 0
         groupedDays = ShotDays.group(filtered, date: { $0.shot }, name: { $0.name }, calendar: .current).map { group in
             defer { start += group.items.count }
-            return ShotDay(day: group.day, start: start, items: group.items)
+            return ShotDay(day: group.day, start: start, items: group.items, aspects: group.items.map { JustifiedRows.clamp($0.aspect) })
         }
         visible = groupedDays.flatMap(\.items)
         selection.formIntersection(visible.map(\.url))
+        var seen: [String] = []
+        for cam in visible.lazy.compactMap(\.meta?.camera) where !seen.contains(cam) {
+            seen.append(cam)
+            if seen.count == 3 { break }
+        }
+        cameras = seen
+        layouts.removeAll()
+    }
+
+    func rows(for day: ShotDay, width: CGFloat, target: CGFloat, spacing: CGFloat) -> [JustifiedRow] {
+        if let cached = layouts[day.day], cached.aspects == day.aspects, cached.width == width, cached.target == target, cached.spacing == spacing {
+            return cached.rows
+        }
+        let layout = JustifiedRows.layout(day.aspects, width: width, target: target, spacing: spacing)
+        layouts[day.day] = (aspects: day.aspects, width: width, target: target, spacing: spacing, rows: layout)
+        return layout
     }
 
     func open(_ url: URL) {
@@ -93,7 +113,7 @@ final class AlbumModel {
             switch listed {
             case .success(let list):
                 let known = Dictionary((cached?.entries ?? []).map { ($0.url, $0) }, uniquingKeysWith: { a, _ in a })
-                let updated = list.filter { !$0.isFolder }.map { entry in
+                let updated = list.map { entry in
                     known[entry.url].flatMap { $0.date == entry.date && $0.measured ? $0 : nil } ?? entry
                 }
                 setEntries(updated)

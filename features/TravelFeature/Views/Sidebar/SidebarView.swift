@@ -42,7 +42,7 @@ struct SidebarView: View {
                 RowButton(symbol: "plus", help: "新建旅行（⌘N）", action: model.newTrip)
             }
             if model.tripsExpanded {
-                ForEach(model.tripsByDate) { trip in
+                ForEach(store.tripsByDate) { trip in
                     TripSection(trip: trip).padding(.leading, 16)
                 }
             }
@@ -91,11 +91,17 @@ struct DisclosureRow<Content: View>: View {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 3).padding(.horizontal, 4)
-        .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
-            .fill(isSelected ? Color.accentColor.opacity(0.18) : (hovered ? Color.primary.opacity(0.05) : .clear)))
+        .rowFill(selected: isSelected, hovered: hovered)
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
         .animation(.easeOut(duration: 0.12), value: hovered)
         .onTapGesture(perform: select)
+    }
+}
+
+extension View {
+    func rowFill(selected: Bool, hovered: Bool, radius: CGFloat = 6, hoverOpacity: Double = 0.05) -> some View {
+        background(RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .fill(selected ? Color.accentColor.opacity(0.18) : (hovered ? Color.primary.opacity(hoverOpacity) : .clear)))
     }
 }

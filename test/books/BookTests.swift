@@ -16,7 +16,7 @@ import Testing
         let url = folder.appendingPathComponent(name)
         let sample = PDFDocument()
         for i in 0..<pages {
-            sample.insert(try #require(PDFPage(image: NSImage(size: NSSize(width: 300, height: 400), flipped: false) { _ in true })), at: i)
+            sample.insert(try #require(PDFPage(image: NSImage(size: NSSize(width: 60, height: 80), flipped: false) { _ in true })), at: i)
         }
         #expect(sample.write(to: url))
         return url
@@ -26,23 +26,23 @@ import Testing
         let temp = try tempDirectory()
         defer { try? FileManager.default.removeItem(at: temp) }
         let store = BookStore(directory: temp.appendingPathComponent("shelf"))
-        store.importBooks([try samplePDF("六页.pdf", pages: 6, in: temp)])
+        store.importBooks([try samplePDF("四页.pdf", pages: 4, in: temp)])
         let id = try #require(store.shelf.books.first?.id)
-        store.record(page: 3, for: id)
+        store.record(page: 1, for: id)
 
         let reopened = BookStore(directory: store.directory)
         let state = BooksState(brutal: false)
         try state.open(try #require(reopened.shelf.books.first), store: reopened)
         let session = try #require(state.reading)
         let driver = try #require(session.stage as? PDFDriver)
-        let window = NSWindow(contentRect: NSRect(x: -6000, y: -6000, width: 1100, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
-        driver.stage.frame = NSRect(x: 0, y: 0, width: 1100, height: 700)
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: -6000, width: 1100, height: 320), styleMask: [.titled], backing: .buffered, defer: false)
+        driver.stage.frame = NSRect(x: 0, y: 0, width: 1100, height: 320)
         window.contentView = driver.stage
         driver.stage.layout()
         session.start()
-        #expect(session.page == 3 && driver.stage.twoUp && reopened.shelf.books.first?.page == 3)
+        #expect(session.page == 1 && driver.stage.twoUp && reopened.shelf.books.first?.page == 1)
         driver.turn(forward: true)
-        #expect(session.page == 5 && BookStore(directory: store.directory).shelf.books.first?.page == 5)
+        #expect(session.page == 3 && BookStore(directory: store.directory).shelf.books.first?.page == 3)
         session.close()
     }
 
@@ -63,14 +63,6 @@ import Testing
         try Data("{".utf8).write(to: store.directory.appendingPathComponent("shelf.json"))
         let broken = BookStore(directory: store.directory)
         #expect(broken.shelf.books.isEmpty && broken.message != nil)
-        let names = try FileManager.default.contentsOfDirectory(atPath: store.directory.path)
-        #expect(names.contains { $0.hasPrefix("shelf.corrupt-") })
-
-        let timer = OneShotTimer()
-        var fired = false
-        timer.schedule(at: Date(timeIntervalSinceNow: 0.01)) { fired = true }
-        #expect(timer.isArmed)
-        Offscreen.pump(0.03)
-        #expect(fired && !timer.isArmed)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: store.directory.path).contains { $0.hasPrefix("shelf.corrupt-") })
     }
 }

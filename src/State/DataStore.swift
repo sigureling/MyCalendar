@@ -151,10 +151,9 @@ final class DataStore: ObservableObject {
     }
 
     func draft(_ target: EditTarget, text: String, field: EditField = .list) {
-        guard session?.target == target, session?.field == field else { return }
+        guard let current = session, current.target == target, current.field == field else { return }
         session?.text = text
-        guard let session else { return }
-        write(session.tasks(from: text), to: target)
+        write(current.tasks(from: text), to: target)
     }
 
     @discardableResult
@@ -165,9 +164,7 @@ final class DataStore: ObservableObject {
     private func appendAndEdit(_ target: EditTarget, task: TaskItem) -> UUID {
         finishEditing()
         let before = data
-        var copy = data
-        copy.append(task, to: target, today: todayKey)
-        data = copy
+        data.append(task, to: target, today: todayKey)
         pendingCreated = (target, task.id, before)
         session = EditSession(target: target, data: data, caretLine: nil, field: .title(task.id))
         editing = target
@@ -182,10 +179,9 @@ final class DataStore: ObservableObject {
         editorCommit = nil
         let pending = pendingCreated
         pendingCreated = nil
-        let cleaned = EditSession.flatten(text)
         let list = session.tasks(from: text)
         if let pending, pending.target == target, case .title(let id) = field, pending.id == id {
-            if cleaned.isEmpty {
+            if EditSession.flatten(text).isEmpty {
                 data = pending.before
                 return
             }

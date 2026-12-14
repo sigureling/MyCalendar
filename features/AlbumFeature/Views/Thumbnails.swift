@@ -12,11 +12,15 @@ final class Thumbnails {
 
     nonisolated static func bucket(_ side: CGFloat) -> Int { side > 320 ? 640 : (side > 160 ? 320 : 160) }
 
+    nonisolated static func key(_ entry: AlbumEntry, side: CGFloat) -> String {
+        "\(entry.url.path)|\(entry.date.timeIntervalSince1970)|\(bucket(side))"
+    }
+
     func image(for entry: AlbumEntry, side: CGFloat, scale: CGFloat) async -> NSImage? {
-        let bucket = Self.bucket(side)
-        let key = "\(entry.url.path)|\(entry.date.timeIntervalSince1970)|\(bucket)" as NSString
+        let key = Self.key(entry, side: side) as NSString
         if let hit = cache.object(forKey: key) { return hit }
-        let request = QLThumbnailGenerator.Request(fileAt: entry.url, size: CGSize(width: bucket, height: bucket), scale: scale, representationTypes: .all)
+        let side = CGFloat(Self.bucket(side))
+        let request = QLThumbnailGenerator.Request(fileAt: entry.url, size: CGSize(width: side, height: side), scale: scale, representationTypes: .all)
         guard let image = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).nsImage,
               !Task.isCancelled else { return nil }
         let rep = image.representations.first

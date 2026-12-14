@@ -29,8 +29,9 @@ struct PhotoMeta: Hashable, Sendable {
 struct AlbumEntry: Identifiable, Hashable, Sendable {
     let url: URL
     let name: String
-    let isFolder: Bool
     let isPackage: Bool
+    let isImage: Bool
+    let isVideo: Bool
     let date: Date
     var aspect: CGFloat = 1
     var duration: Double?
@@ -39,9 +40,6 @@ struct AlbumEntry: Identifiable, Hashable, Sendable {
     var measured = false
     var id: URL { url }
     var locked: Bool { isPackage }
-    var type: UTType? { isFolder ? nil : UTType(filenameExtension: url.pathExtension) }
-    var isVideo: Bool { type?.conforms(to: .audiovisualContent) ?? false }
-    var isImage: Bool { type?.conforms(to: .image) ?? false }
     var isMedia: Bool { isImage || isVideo }
     var shot: Date { captured ?? date }
 }
@@ -53,16 +51,20 @@ struct AlbumFailure: LocalizedError {
 
 enum AlbumFiles {
     private static let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey, .contentModificationDateKey, .creationDateKey]
+    private static let keySet = Set(keys)
     private static let dirKeys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey]
 
     static func list(_ folder: URL) throws -> [AlbumEntry] {
         let urls = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])
-        return urls.map { url -> AlbumEntry in
-            let v = try? url.resourceValues(forKeys: Set(keys))
+        return urls.compactMap { url -> AlbumEntry? in
+            let v = try? url.resourceValues(forKeys: keySet)
             let package = v?.isPackage ?? false
+            if (v?.isDirectory ?? false) && !package && !(v?.isSymbolicLink ?? false) { return nil }
             let modified = v?.contentModificationDate ?? .distantPast
-            var entry = AlbumEntry(url: url, name: url.lastPathComponent, isFolder: (v?.isDirectory ?? false) && !package && !(v?.isSymbolicLink ?? false),
-                                   isPackage: package, date: modified)
+            let type = UTType(filenameExtension: url.pathExtension)
+            var entry = AlbumEntry(url: url, name: url.lastPathComponent, isPackage: package,
+                                   isImage: type?.conforms(to: .image) ?? false,
+                                   isVideo: type?.conforms(to: .audiovisualContent) ?? false, date: modified)
             entry.captured = v?.creationDate.map { min($0, modified) }
             entry.measured = !entry.isMedia
             return entry
@@ -126,20 +128,15 @@ enum AlbumFiles {
     private static func extractMeta(exif: [CFString: Any]?, tiff: [CFString: Any]?, width: Int, height: Int) -> PhotoMeta? {
         let model = (tiff?[kCGImagePropertyTIFFModel] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
         let camera = model.flatMap { $0.isEmpty ? nil : $0 }
-        let focalNum = (exif?[kCGImagePropertyExifFocalLenIn35mmFilm] as? Double)
-            ?? (exif?[kCGImagePropertyExifFocalLength] as? Double)
-        let focal = focalNum.flatMap { $0 > 0 ? "\(Int($0.rounded()))mm" : nil }
-        let fNum = exif?[kCGImagePropertyExifFNumber] as? Double
-        let aperture = fNum.flatMap { value -> String? in
-            guard value > 0 else { return nil }
-            return value.rounded() == value ? "ƒ/\(Int(value))" : String(format: "ƒ/%.1f", value)
+        let focal = ((exif?[kCGImagePropertyExifFocalLenIn35mmFilm] as? Double) ?? (exif?[kCGImagePropertyExifFocalLength] as? Double))
+            .flatMap { $0 > 0 ? "\(Int($0.rounded()))mm" : nil }
+        let aperture = (exif?[kCGImagePropertyExifFNumber] as? Double).flatMap { value in
+            value > 0 ? (value.rounded() == value ? "ƒ/\(Int(value))" : String(format: "ƒ/%.1f", value)) : nil
         }
-        let exp = exif?[kCGImagePropertyExifExposureTime] as? Double
-        let shutter = exp.flatMap { value -> String? in
+        let shutter = (exif?[kCGImagePropertyExifExposureTime] as? Double).flatMap { value -> String? in
             guard value > 0 else { return nil }
             if value >= 1 { return value.rounded() == value ? "\(Int(value))s" : String(format: "%.1fs", value) }
-            let denom = max(1, Int((1 / value).rounded()))
-            return "1/\(denom)s"
+            return "1/\(max(1, Int((1 / value).rounded())))s"
         }
         let iso = (exif?[kCGImagePropertyExifISOSpeedRatings] as? [Int])?.first
         let meta = PhotoMeta(camera: camera, focal: focal, aperture: aperture, shutter: shutter, iso: iso, width: width, height: height)

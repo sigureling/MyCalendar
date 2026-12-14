@@ -52,7 +52,7 @@ struct WeatherIcon: View {
             bolt.addLines([CGPoint(x: 13.4, y: 13.5), CGPoint(x: 9, y: 19), CGPoint(x: 11.8, y: 19),
                            CGPoint(x: 10.4, y: 23.4), CGPoint(x: 15.4, y: 17.4), CGPoint(x: 12.6, y: 17.4), CGPoint(x: 14.4, y: 13.5)])
             bolt.closeSubpath()
-            layered(bolt, theme.bolt, theme: theme, in: context)
+            layered(bolt, theme.sunFlat, theme: theme, in: context)
         }
     }
 

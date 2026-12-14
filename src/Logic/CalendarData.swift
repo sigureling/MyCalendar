@@ -45,11 +45,9 @@ struct CalendarData: Codable, Equatable, Sendable {
         var ids = dailyHistory[dayKey] ?? []
         let key = id.uuidString
         if done {
-            guard !ids.contains(key) else { return }
-            ids.append(key)
+            if !ids.contains(key) { ids.append(key) }
         } else {
-            guard let i = ids.firstIndex(of: key) else { return }
-            ids.remove(at: i)
+            ids.removeAll { $0 == key }
         }
         dailyHistory[dayKey] = ids.isEmpty ? nil : ids
     }
@@ -102,19 +100,19 @@ extension CalendarData {
         guard var data = try? JSONDecoder().decode(CalendarData.self, from: bytes) else { return nil }
         func unique(_ tasks: [TaskItem]) -> Bool { Set(tasks.map(\.id)).count == tasks.count }
         guard unique(data.daily), unique(data.backlog),
-              data.days.values.allSatisfy(unique),
-              data.dailyHistory.values.allSatisfy({ $0.allSatisfy { UUID(uuidString: $0) != nil } })
-        else { return nil }
+              data.days.values.allSatisfy(unique) else { return nil }
         for i in data.daily.indices { data.daily[i].done = false }
         data.days = data.days.filter { !$0.value.isEmpty }
-        data.dailyHistory = data.dailyHistory.reduce(into: [:]) { acc, pair in
-            var seen: Set<String> = []
-            let normalized = pair.value.compactMap { UUID(uuidString: $0)?.uuidString }.filter { seen.insert($0).inserted }
-            if !normalized.isEmpty { acc[pair.key] = normalized }
+        for (day, raw) in data.dailyHistory {
+            let ids = raw.compactMap { UUID(uuidString: $0)?.uuidString }
+            guard ids.count == raw.count else { return nil }
+            var seen = Set<String>()
+            let unique = ids.filter { seen.insert($0).inserted }
+            data.dailyHistory[day] = unique.isEmpty ? nil : unique
         }
-        data.notes = data.notes.reduce(into: [:]) { acc, pair in
-            let trimmed = pair.value.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty { acc[pair.key] = trimmed }
+        for (day, raw) in data.notes {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            data.notes[day] = trimmed.isEmpty ? nil : trimmed
         }
         return data
     }

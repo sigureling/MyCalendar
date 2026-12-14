@@ -4,7 +4,6 @@ import FeatureKit
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(TravelStore.self) private var store
-    @State private var countryLookup = CountryLookup()
 
     @Environment(\.colorScheme) private var scheme
 
@@ -32,7 +31,7 @@ struct RootView: View {
             Text(deletionMessage)
         }
         .onChange(of: store.places.map(\.id), initial: true) {
-            countryLookup.fillMissing(in: store)
+            model.countryLookup.fillMissing(in: store)
         }
         .alert("提示", isPresented: alertBinding) {
             Button("好") { model.alertMessage = nil; store.lastError = nil }
@@ -43,10 +42,8 @@ struct RootView: View {
 
     private var shortcuts: some View {
         Group {
-            Button("新建旅行") { model.newTrip() }
-                .keyboardShortcut("n")
-            Button("搜索地点") { model.focusSearch() }
-                .keyboardShortcut("f")
+            Button("新建旅行") { model.newTrip() }.keyboardShortcut("n")
+            Button("搜索地点") { model.focusSearch() }.keyboardShortcut("f")
             Button("导出 PDF") { model.exportCurrentTrip() }
                 .keyboardShortcut("e", modifiers: [.command, .shift]).disabled(model.currentTripID == nil || model.isExporting)
             Button("删除所选项目") { model.requestDeleteSelection() }
@@ -55,18 +52,16 @@ struct RootView: View {
         .frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
     }
 
+    private var currentTrip: Trip? { model.currentTripID.flatMap(store.trip) }
+
     private var windowSubtitle: String {
-        if let id = model.currentTripID, let trip = store.trip(id) {
-            return Fmt.tripRange(start: trip.startDate, end: trip.endDate)
-        }
-        if model.sidebar == .places { return model.placeScope?.title ?? "地点层级" }
-        return ""
+        if let trip = currentTrip { return Fmt.tripRange(start: trip.startDate, end: trip.endDate) }
+        return model.sidebar == .places ? model.placeScope?.title ?? "地点层级" : ""
     }
 
     private var windowTitle: String {
-        if let id = model.currentTripID, let trip = store.trip(id) { return trip.name }
-        if model.sidebar == .places { return "所有地点" }
-        return "旅行"
+        if let trip = currentTrip { return trip.name }
+        return model.sidebar == .places ? "所有地点" : "旅行"
     }
 
     private var deletionTitle: String {

@@ -16,9 +16,7 @@ struct NameSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("新建\(request.shelf.noun)")
-                .font(.system(size: 18, weight: .semibold, design: .serif))
-                .foregroundStyle(AlbumTheme.ink)
+            Text("新建\(request.shelf.noun)").font(.system(size: 18, weight: .semibold, design: .serif)).foregroundStyle(AlbumTheme.ink)
             TextField("名称", text: $name)
                 .textFieldStyle(.plain)
                 .font(.system(size: 14))
@@ -47,15 +45,12 @@ struct NameSheet: View {
         .onAppear {
             name = "新\(request.shelf.noun)"
             focused = true
-            Task { @MainActor in
-                NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
-            }
+            Task { @MainActor in NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil) }
         }
     }
 
-    private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var valid: Bool { AlbumNaming.valid(name) }
-    private var duplicate: Bool { existing.contains(trimmed.lowercased()) }
+    private var duplicate: Bool { existing.contains(name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) }
     private var canSubmit: Bool { valid && !duplicate }
 
     private func done() { commit(name); close() }

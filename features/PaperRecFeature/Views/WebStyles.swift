@@ -13,7 +13,10 @@ enum WebStyles {
     }
 
     private static var source: String {
-        let table = String(decoding: try! JSONEncoder().encode(OnlineSite.all.map(entry)), as: UTF8.self)
+        let table = String(decoding: try! JSONEncoder().encode(OnlineSite.all.map { site -> Site in
+            let (css, behaviour): (String, String) = site.look == .arxiv ? (base + arxiv, "arxiv") : (base + anthropic, "expand")
+            return Site(host: site.home.host() ?? "", css: css, behaviour: behaviour, lists: site.sections.map { OnlineSite.path($0.url) })
+        }), as: UTF8.self)
         return """
         (function () {
           var host = location.hostname, sites = \(table), site = null;
@@ -79,18 +82,6 @@ enum WebStyles {
           });
         })();
         """
-    }
-
-    private static func entry(_ site: OnlineSite) -> Site {
-        let style = style(for: site.look)
-        return Site(host: site.home.host() ?? "", css: style.css, behaviour: style.behaviour, lists: site.sections.map { OnlineSite.path($0.url) })
-    }
-
-    private static func style(for look: OnlineSite.Look) -> (css: String, behaviour: String) {
-        switch look {
-        case .arxiv: (base + arxiv, "arxiv")
-        case .anthropicBlog: (base + anthropic, "expand")
-        }
     }
 
     private static let anthropic = """

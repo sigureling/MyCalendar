@@ -94,12 +94,7 @@ struct Library {
         }
     }
 
-    func treeOrder() -> [String] {
-        var result: [String] = []
-        func walk(_ keys: [String]) { for key in keys { result.append(key); walk(folders[key]?.children ?? []) } }
-        walk(roots)
-        return result
-    }
+    func treeOrder() -> [String] { rows(expanded: Set(folders.keys)).map(\.key) }
 
     struct Row: Hashable { let key: String; let depth: Int; let hasChildren: Bool }
 
@@ -131,16 +126,14 @@ struct Library {
     }
 
     func items(in scope: Scope) -> [LibraryItem] {
-        switch scope {
-        case .folder(let key): byFolder[key] ?? []
-        case .recommend, .online: []
-        }
+        if case .folder(let key) = scope { return byFolder[key] ?? [] }
+        return []
     }
 
     static func reordered(_ ids: [String], moving: [String], before target: String) -> [String] {
-        let moving = ids.filter(Set(moving).contains)
+        let wanted = Set(moving), moving = ids.filter(wanted.contains)
         guard !moving.isEmpty, !moving.contains(target) else { return ids }
-        var rest = ids.filter { !moving.contains($0) }
+        var rest = ids.filter { !wanted.contains($0) }
         rest.insert(contentsOf: moving, at: rest.firstIndex(of: target) ?? rest.endIndex)
         return rest
     }

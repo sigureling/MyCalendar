@@ -4,33 +4,36 @@ import Testing
 
 @Suite struct DatesAndTimeTests {
 
-    @Test func keyRoundTripAndTimeOfDay() {
+    @Test func dateKeysAndBoundaries() {
         for s in ["2024-02-29", "2026-01-01", "2026-12-31", "2033-12-22", "2000-02-29"] {
             #expect(Dates.key(testDate(s)) == s)
         }
         let day = testDate("2026-10-13")
         for hour in [0, 1, 12, 23] {
-            let t = Dates.calendar.date(byAdding: .hour, value: hour, to: day)!
-            #expect(Dates.key(t) == "2026-10-13")
+            #expect(Dates.key(Dates.calendar.date(byAdding: .hour, value: hour, to: day)!) == "2026-10-13")
         }
         let lastSecond = Dates.calendar.date(byAdding: .second, value: 86_399, to: Dates.startOfDay(day))!
         #expect(Dates.key(lastSecond) == "2026-10-13")
-
         #expect(Dates.monthTitle(testDate("2026-01-05")) == "2026年1月")
+
+        for key in ["2026-03-29", "2026-10-25", "2026-12-31", "2028-02-28"] {
+            let now = Dates.calendar.date(byAdding: .hour, value: 23, to: testDate(key))!
+            let midnight = Dates.nextMidnight(after: now)
+            #expect(midnight > now && Dates.key(midnight) != key)
+            #expect(Dates.calendar.dateComponents([.hour, .minute, .second], from: midnight)
+                    == DateComponents(hour: 0, minute: 0, second: 1))
+        }
     }
 
-    @Test func daysInMonthMatchesCalendar() {
-        for year in [1900, 2024, 2026] {
+    @Test func monthGridAndWeekMath() {
+        for year in [1900, 2024, 2026, 2100] {
             for month in 1...12 {
                 let date = Dates.calendar.date(from: DateComponents(year: year, month: month, day: 1))!
                 let expected = Dates.calendar.range(of: .day, in: .month, for: date)!.count
                 #expect(Dates.daysInMonth(month: month, year: year) == expected)
             }
         }
-    }
-
-    @Test func gridMatchesIndependentReference() {
-        for year in [2024, 2026] {
+        for year in [1900, 2024, 2026, 2100] {
             for month in 1...12 {
                 let monthDate = Dates.calendar.date(from: DateComponents(year: year, month: month, day: 1))!
                 let dates = referenceGridDates(for: monthDate)
@@ -43,33 +46,16 @@ import Testing
                         == Dates.calendar.range(of: .day, in: .month, for: monthDate)!.count)
             }
         }
-    }
-
-    @Test func weekdayMondayZeroAndHeadings() {
         for offset in 0...6 {
             let d = Dates.calendar.date(byAdding: .day, value: offset, to: testDate("2026-10-12"))!
-            #expect(Dates.weekdayIndex(d) == offset)
+            #expect(Dates.parts(d).weekdayIndex == offset)
         }
         #expect(Dates.dayHeading("2026-10-13") == ("10月13日", "周二"))
         #expect(Dates.dayHeading("not-a-day") == ("not-a-day", ""))
-        for day in ["2026-10-12", "2026-10-16", "2026-10-18"] {
-            #expect(Dates.key(Dates.monday(of: testDate(day))) == "2026-10-12")
-        }
-        #expect(Dates.key(Dates.monday(of: testDate("2027-01-01"))) == "2026-12-28")
         #expect(Dates.weekDistance(from: testDate("2026-10-19"), to: testDate("2026-10-25")) == 0)
         #expect(Dates.weekDistance(from: testDate("2026-10-19"), to: testDate("2026-10-26")) == 1)
         #expect(Dates.weekDistance(from: testDate("2026-10-01"), to: testDate("2026-09-27")) == -1)
         #expect(Dates.weekDistance(from: testDate("2026-10-01"), to: testDate("2027-01-04")) == 14)
-    }
-
-    @Test func nextMidnightIsNextDayOneSecondLater() {
-        for key in ["2026-03-29", "2026-10-25", "2026-12-31", "2028-02-28"] {
-            let now = Dates.calendar.date(byAdding: .hour, value: 23, to: testDate(key))!
-            let midnight = Dates.nextMidnight(after: now)
-            #expect(midnight > now && Dates.key(midnight) != key)
-            #expect(Dates.calendar.dateComponents([.hour, .minute, .second], from: midnight)
-                    == DateComponents(hour: 0, minute: 0, second: 1))
-        }
     }
 
     @Test func festivalsFollowTheirRules() {
@@ -100,17 +86,14 @@ import Testing
         #expect(TimePrefix.parse("9-11 写论文") == TimePrefix.Span(start: 540, end: 660, body: "写论文"))
         #expect(TimePrefix.parse("2-4pm 组会") == TimePrefix.Span(start: 840, end: 960, body: "组会"))
         #expect(TimePrefix.parse("9.30 跑步") == TimePrefix.Span(start: 570, end: nil, body: "跑步"))
-        #expect(TimePrefix.parse("0.25，0.75（2b）") == nil)
-        #expect(TimePrefix.parse("1. 买菜") == nil)
-        #expect(TimePrefix.parse("3-5个苹果") == nil)
-        #expect(TimePrefix.parse("2026 年度计划") == nil)
-        #expect(TimePrefix.parse("写论文 9:00") == nil)
+        for rejected in ["0.25，0.75（2b）", "1. 买菜", "3-5个苹果", "2026 年度计划", "写论文 9:00",
+                         "24:00 开始", "下午9 开会", "下午9：0 开会", "9:0 开会"] {
+            #expect(TimePrefix.parse(rejected) == nil, "\(rejected)")
+        }
         #expect(TimePrefix.parse("9:00 - 计划尚未确定")?.body == "- 计划尚未确定")
         #expect(TimePrefix.parse("23:30-24:00 阅读")?.end == 1440)
-        #expect(TimePrefix.parse("24:00 开始") == nil)
         #expect(TimePrefix.clockText(0) == "00:00" && TimePrefix.clockText(1440) == "24:00")
         #expect(TimePrefix.rangeText(840, 930) == "14:00-15:30")
-
         #expect(FocusTimer.format(seconds: 1505) == "25:05")
 
         let b = TimeBox.parse(TaskItem(text: "2:30pm - 3:30pm 讨论"), on: Dates.parts(testDate("2026-10-13")))

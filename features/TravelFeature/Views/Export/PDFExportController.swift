@@ -16,8 +16,8 @@ enum PDFExportController {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.pdf]
         panel.canCreateDirectories = true
-        panel.nameFieldStringValue = (trip.name.isEmpty ? "旅行" : trip.name)
-            .replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-") + ".pdf"
+        panel.nameFieldStringValue = (trip.name.isEmpty ? "旅行" : trip.name).replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-") + ".pdf"
         panel.title = "导出旅行 PDF"
         guard panel.runModal() == .OK, let url = panel.url else { return nil }
         try data.write(to: url, options: .atomic)
@@ -43,16 +43,9 @@ enum PDFExportController {
 
         let scale: CGFloat = 2
         guard let rep = NSBitmapImageRep(
-            bitmapDataPlanes: nil,
-            pixelsWide: Int(size.width * scale),
-            pixelsHigh: Int(size.height * scale),
-            bitsPerSample: 8,
-            samplesPerPixel: 4,
-            hasAlpha: true,
-            isPlanar: false,
-            colorSpaceName: .deviceRGB,
-            bytesPerRow: 0,
-            bitsPerPixel: 0
+            bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
         ) else { return nil }
         rep.size = size
         NSGraphicsContext.saveGraphicsState()
@@ -64,7 +57,7 @@ enum PDFExportController {
 
         let points = places.map { snapshot.point(for: $0.coordinate) }
 
-        for i in 0..<max(0, points.count - 1) {
+        for i in points.indices.dropLast() {
             let path = NSBezierPath()
             path.move(to: points[i])
             path.line(to: points[i + 1])
@@ -73,7 +66,7 @@ enum PDFExportController {
             NSColor.white.withAlphaComponent(0.9).setStroke()
             path.stroke()
             path.lineWidth = 3
-            if i < modes.count, modes[i] == .flight {
+            if modes.indices.contains(i), modes[i] == .flight {
                 path.setLineDash([7, 6], count: 2, phase: 0)
             }
             TripPDFRenderer.accent.setStroke()

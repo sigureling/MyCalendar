@@ -22,10 +22,9 @@ enum FigureLayout {
             if twoColumns, caption.frame.minX >= middle - 4 { lo = middle }
             let bottom = caption.frame.maxY + 2
             let ceiling = lines
-                .filter { $0.frame.minY > caption.frame.maxY && $0.frame.maxX > lo && $0.frame.minX < hi }
-                .sorted { $0.frame.minY < $1.frame.minY }
-                .first { isCaption($0.text) || ($0.frame.width >= (hi - lo) * 0.85 && $0.text.count >= 40) }
-                .map { $0.frame.minY - 2 } ?? top
+                .filter { $0.frame.minY > caption.frame.maxY && $0.frame.maxX > lo && $0.frame.minX < hi
+                    && (isCaption($0.text) || ($0.frame.width >= (hi - lo) * 0.85 && $0.text.count >= 40)) }
+                .map(\.frame.minY).min().map { $0 - 2 } ?? top
             let height = ceiling - bottom
             guard height >= minHeight, height >= (hi - lo) * 0.12 else { return nil }
             return CGRect(x: lo, y: bottom, width: hi - lo, height: height)

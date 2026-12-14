@@ -8,7 +8,7 @@ APP=MyCalendar.app
 BIN=""
 DATA=""; BACKUPS=""
 PASS=0; FAIL=0
-BASE=""; LOG=""; PID=""
+BASE=""; LOG=""; PID=""; PDF_PID=""
 
 ok()  { echo "  ✅ $1"; PASS=$((PASS+1)) }
 bad() { echo "  ❌ $1"; FAIL=$((FAIL+1)) }
@@ -23,11 +23,11 @@ begin_base() {
     BASE=$(mktemp -d "${TMPDIR:-/tmp}/$1.XXXXXX") || return 1
     LOG="$BASE/debug.log"
     local root="$BASE/root"
-    mkdir -p "$root/data" "$root/backups" "$root/test/fixtures" || return 1
+    mkdir -p "$root/data" "$root/backups" "$root/test/fixtures" "$root/modules/Travel" || return 1
     cp -Rc "$APP" "$root/$APP" || return 1
     cp test/fixtures/mycalendar.json "$root/data/" || return 1
     cp test/fixtures/travel.json "$root/test/fixtures/" || return 1
-    mkdir -p "$root/modules/Travel" && cp test/fixtures/travel.json "$root/modules/Travel/data.json" || return 1
+    cp test/fixtures/travel.json "$root/modules/Travel/data.json" || return 1
     BIN="$root/$APP/Contents/MacOS/MyCalendar"
     DATA="$root/data/mycalendar.json"
     BACKUPS="$root/backups"
@@ -45,9 +45,9 @@ stop_app() {
     [[ -n "$PID" ]] || return 0
     local victim=$PID
     kill "$victim" 2>/dev/null
-    for _ in {1..50}; do
+    for _ in {1..200}; do
         kill -0 "$victim" 2>/dev/null || break
-        sleep 0.05
+        sleep 0.01
     done
     kill -9 "$victim" 2>/dev/null
     wait "$victim" 2>/dev/null
@@ -55,12 +55,14 @@ stop_app() {
 }
 
 wait_log() {
-    local pattern=$1 timeout=${2:-10} n1
+    local pattern=$1 timeout=${2:-10} content
     local deadline=$(( EPOCHREALTIME + timeout ))
     while (( EPOCHREALTIME < deadline )); do
-        n1=$(grep -c "$pattern" "$LOG" 2>/dev/null); n1=${n1:-0}
-        (( n1 > 0 )) && return 0
-        sleep 0.05
+        if [[ -f $LOG ]]; then
+            content=$(<"$LOG")
+            [[ $content == *"$pattern"* ]] && return 0
+        fi
+        sleep 0.01
     done
     return 1
 }
@@ -79,14 +81,24 @@ json.dump(d, open(path, 'w', encoding="utf-8"), ensure_ascii=False, indent=2, so
 PYEOF
 }
 
+probe_window() {
+    local out
+    for _ in {1..60}; do
+        out=$("$PROBE" "$PID" 2>/dev/null) && { print -r -- "$out"; return 0; }
+        kill -0 "$PID" 2>/dev/null || break
+        sleep 0.02
+    done
+    print -r -- "${out:-无输出}"
+    return 1
+}
+
 check_window() {
-    local out rc rg tg
-    out=$("$PROBE" "$PID" 2>/dev/null); rc=$?
-    if [[ $rc -ne 0 ]]; then bad "窗口检查失败: ${out:-无输出}"; return 1; fi
+    local out rg tg
+    out=$(probe_window) || { bad "窗口检查失败: $out"; return 1; }
     ok "$out"
-    rg=$(echo "$out" | sed -E 's/.*right_gap=([-0-9.]+).*/\1/')
-    tg=$(echo "$out" | sed -E 's/.*top_gap=([-0-9.]+).*/\1/')
-    if awk -v r="$rg" -v t="$tg" 'BEGIN{exit !(r-16<1.5 && 16-r<1.5 && t-12<1.5 && 12-t<1.5)}'; then
+    rg=${${out#*right_gap=}%% *}
+    tg=${out##*top_gap=}
+    if [[ -n $rg && -n $tg ]] && (( rg > 14.5 && rg < 17.5 && tg > 10.5 && tg < 13.5 )); then
         ok "窗口锚定在右上角（右边距 ${rg}pt，上边距 ${tg}pt）"
     else
         bad "窗口未锚定在右上角（右边距 ${rg}pt，上边距 ${tg}pt）"
@@ -95,6 +107,10 @@ check_window() {
 
 cleanup() {
     stop_app
+    if [[ -n "$PDF_PID" ]]; then
+        kill "$PDF_PID" 2>/dev/null
+        wait "$PDF_PID" 2>/dev/null
+    fi
     [[ -n "$BASE" ]] && rm -rf "$BASE"
 }
 trap cleanup EXIT
@@ -109,6 +125,8 @@ TODAY=$(date +%Y-%m-%d)
 N0=$(python3 -c "import json;d=json.load(open('$DATA'));print(sum(len(v) for v in d['days'].values()))" 2>/dev/null || echo 0)
 
 export MYCAL_DEBUG_LOG="$LOG"
+"$BIN" travel --export-pdf "$BASE/trip.pdf" > "$BASE/pdf.log" 2>&1 &
+PDF_PID=$!
 launch_app || exit 1
 
 if kill -0 "$PID" 2>/dev/null; then ok "启动后进程存活"; else bad "启动后进程不存在"; fi
@@ -127,7 +145,8 @@ stop_app
 
 "$BIN" --verify-data > "$BASE/verify.log" 2>&1 &
 "$BIN" travel --verify-data > "$BASE/travel-verify.log" 2>&1 &
-"$BIN" travel --export-pdf "$BASE/trip.pdf" > "$BASE/pdf.log" 2>&1 &
+wait "$PDF_PID" 2>/dev/null
+PDF_PID=""
 wait
 
 if grep -q "✓ 数据文件读取正常" "$BASE/verify.log"; then ok "数据文件自检通过"; else bad "数据文件自检失败: $(<$BASE/verify.log)"; fi

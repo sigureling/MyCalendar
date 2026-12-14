@@ -71,7 +71,7 @@ final class PDFDriver: PDFStage {
     }
 
     private var hasModalOverlay: Bool {
-        stage.window?.attachedSheet != nil || stage.window?.childWindows?.contains(where: { $0.isVisible }) == true
+        stage.window?.attachedSheet != nil || stage.window?.childWindows?.contains { $0.isVisible } == true
     }
 
     private func click(_ event: NSEvent) -> Bool {

@@ -105,23 +105,17 @@ final class SavePipeline: ObservableObject {
     }
 
     private func write(_ bytes: Data, revision: Int) {
-        if lastWritten == bytes {
-            markWritten(revision)
-            return
+        if lastWritten != bytes {
+            do {
+                if let disk = try? Data(contentsOf: fileURL), disk != lastWritten, try takeExternal(disk) { return }
+                try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try SafeFile.writeAtomic(bytes, to: fileURL)
+                lastWritten = bytes
+                watcher.rearm()
+            } catch {
+                return fail("\(error)")
+            }
         }
-        do {
-            if let disk = try? Data(contentsOf: fileURL), disk != lastWritten, try takeExternal(disk) { return }
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try SafeFile.writeAtomic(bytes, to: fileURL)
-            lastWritten = bytes
-            markWritten(revision)
-            watcher.rearm()
-        } catch {
-            fail("\(error)")
-        }
-    }
-
-    private func markWritten(_ revision: Int) {
         failure = nil
         savedRevision = max(savedRevision, revision)
     }
@@ -190,9 +184,10 @@ final class SavePipeline: ObservableObject {
 
     func dailyBackup(dayKey: String) {
         guard !writesBlocked else { return }
-        let created = SafeFile.saveDailySnapshot(source: fileURL, folder: file.backupFolderURL, dayKey: dayKey) {
+        if let created = SafeFile.saveDailySnapshot(source: fileURL, folder: file.backupFolderURL, dayKey: dayKey, beforeCopy: {
             saveNow()
+        }) {
+            DebugLog.log("已创建每日快照 \(created)")
         }
-        if let created { DebugLog.log("已创建每日快照 \(created)") }
     }
 }

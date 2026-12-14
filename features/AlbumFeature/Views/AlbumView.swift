@@ -7,38 +7,10 @@ enum GalleryMode: Int, CaseIterable, Identifiable {
     case gallery = 2
 
     var id: Int { rawValue }
-
-    var title: String {
-        switch self {
-        case .contact: "印样"
-        case .editorial: "画册"
-        case .gallery: "展墙"
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .contact: "square.grid.3x3"
-        case .editorial: "rectangle.grid.2x2"
-        case .gallery: "rectangle.portrait"
-        }
-    }
-
-    var rowHeight: CGFloat {
-        switch self {
-        case .contact: 145
-        case .editorial: 225
-        case .gallery: 345
-        }
-    }
-
-    var gap: CGFloat {
-        switch self {
-        case .contact: 6
-        case .editorial: 10
-        case .gallery: 16
-        }
-    }
+    var title: String { ["印样", "画册", "展墙"][rawValue] }
+    var icon: String { ["square.grid.3x3", "rectangle.grid.2x2", "rectangle.portrait"][rawValue] }
+    var rowHeight: CGFloat { [145, 225, 345][rawValue] }
+    var gap: CGFloat { [6, 10, 16][rawValue] }
 }
 
 struct AlbumView: View {
@@ -76,9 +48,7 @@ struct AlbumView: View {
                     PhotoGrid(model: model, mode: mode, summary: summary, eyebrow: shelfEyebrow, thumbnails: thumbnails) { preview = $0 }
                 }
             }
-            .background {
-                FilmBackdrop()
-            }
+            .background { FilmBackdrop() }
             .animation(.easeOut(duration: 0.18), value: model.error)
         }
         .toolbar(removing: .sidebarToggle).ignoresSafeArea().tint(AlbumTheme.accent)
@@ -101,15 +71,8 @@ struct AlbumView: View {
     private var topBar: some View {
         HStack(spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(model.title)
-                    .font(AlbumTheme.title)
-                    .foregroundStyle(AlbumTheme.ink)
-                    .lineLimit(1)
-                Text(shelfEyebrow)
-                    .font(AlbumTheme.eyebrow)
-                    .tracking(1.6)
-                    .foregroundStyle(AlbumTheme.brass.opacity(0.75))
-                    .lineLimit(1)
+                Text(model.title).font(AlbumTheme.title).foregroundStyle(AlbumTheme.ink).lineLimit(1)
+                Text(shelfEyebrow).font(AlbumTheme.eyebrow).tracking(1.6).foregroundStyle(AlbumTheme.brass.opacity(0.75)).lineLimit(1)
             }
             Spacer(minLength: 10)
             if let busy = model.busy {
@@ -127,46 +90,39 @@ struct AlbumView: View {
         }
         .padding(.horizontal, 36).padding(.top, 20).padding(.bottom, 12)
         .background(AlbumTheme.canvas.opacity(0.68))
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(AlbumTheme.hairline).frame(height: 0.5)
-        }
+        .overlay(alignment: .bottom) { Rectangle().fill(AlbumTheme.hairline).frame(height: 0.5) }
         .animation(.easeOut(duration: 0.16), value: model.history.count)
     }
 
     private var filterBar: some View {
-        HStack(spacing: 2) {
-            ForEach(AlbumFilter.allCases, id: \.self) { item in
-                let active = model.filter == item
-                Button { model.filter = item } label: {
-                    Text(item.rawValue)
-                        .font(.system(size: 11.5, weight: active ? .medium : .regular))
-                        .foregroundStyle(active ? AlbumTheme.ink : AlbumTheme.muted)
-                        .padding(.horizontal, 10).padding(.vertical, 4.5)
-                        .background(active ? AlbumTheme.elevated : Color.clear, in: Capsule())
-                        .overlay(Capsule().strokeBorder(active ? AlbumTheme.border : Color.clear, lineWidth: 0.6))
-                }
-                .buttonStyle(.plain)
-            }
+        bar(AlbumFilter.allCases, active: { $0 == model.filter }, tint: AlbumTheme.border, horizontal: 10,
+            action: { model.filter = $0 }) { item, on in
+            Text(item.rawValue).font(.system(size: 11.5, weight: on ? .medium : .regular))
         }
-        .padding(3)
-        .background(AlbumTheme.surface, in: Capsule())
-        .overlay(Capsule().strokeBorder(AlbumTheme.hairline, lineWidth: 0.7))
         .animation(.easeOut(duration: 0.15), value: model.filter)
     }
 
     private var modeBar: some View {
+        bar(GalleryMode.allCases, active: { $0 == mode }, tint: AlbumTheme.brass.opacity(0.45), horizontal: 9,
+            action: { item in withAnimation(.easeOut(duration: 0.2)) { mode = item } }) { item, on in
+            HStack(spacing: 4) {
+                Image(systemName: item.icon).font(.system(size: 10, weight: .medium))
+                Text(item.title).font(.system(size: 11, weight: on ? .medium : .regular))
+            }
+        }
+    }
+
+    private func bar<Item: Hashable, Label: View>(_ items: [Item], active: @escaping (Item) -> Bool, tint: Color, horizontal: CGFloat,
+                                                  action: @escaping (Item) -> Void, @ViewBuilder label: @escaping (Item, Bool) -> Label) -> some View {
         HStack(spacing: 2) {
-            ForEach(GalleryMode.allCases) { item in
-                let active = mode == item
-                Button { withAnimation(.easeOut(duration: 0.2)) { mode = item } } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: item.icon).font(.system(size: 10, weight: .medium))
-                        Text(item.title).font(.system(size: 11, weight: active ? .medium : .regular))
-                    }
-                    .foregroundStyle(active ? AlbumTheme.ink : AlbumTheme.muted)
-                    .padding(.horizontal, 9).padding(.vertical, 4.5)
-                    .background(active ? AlbumTheme.elevated : Color.clear, in: Capsule())
-                    .overlay(Capsule().strokeBorder(active ? AlbumTheme.brass.opacity(0.45) : Color.clear, lineWidth: 0.6))
+            ForEach(items, id: \.self) { item in
+                let on = active(item)
+                Button { action(item) } label: {
+                    label(item, on)
+                        .foregroundStyle(on ? AlbumTheme.ink : AlbumTheme.muted)
+                        .padding(.horizontal, horizontal).padding(.vertical, 4.5)
+                        .background(on ? AlbumTheme.elevated : Color.clear, in: Capsule())
+                        .overlay(Capsule().strokeBorder(on ? tint : Color.clear, lineWidth: 0.6))
                 }
                 .buttonStyle(.plain)
             }
@@ -179,25 +135,16 @@ struct AlbumView: View {
     private var emptyState: some View {
         VStack(spacing: 16) {
             ZStack {
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(AlbumTheme.surface)
+                RoundedRectangle(cornerRadius: 4, style: .continuous).fill(AlbumTheme.surface)
                     .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(AlbumTheme.brass.opacity(0.32), lineWidth: 0.8))
                     .frame(width: 96, height: 74)
-                RoundedRectangle(cornerRadius: 2, style: .continuous)
-                    .strokeBorder(AlbumTheme.hairline, lineWidth: 0.6)
-                    .frame(width: 80, height: 58)
+                RoundedRectangle(cornerRadius: 2, style: .continuous).strokeBorder(AlbumTheme.hairline, lineWidth: 0.6).frame(width: 80, height: 58)
                 Image(systemName: model.shelf == .videos ? "film.stack" : "camera.aperture")
-                    .font(.system(size: 26, weight: .ultraLight))
-                    .foregroundStyle(AlbumTheme.brass.opacity(0.85))
+                    .font(.system(size: 26, weight: .ultraLight)).foregroundStyle(AlbumTheme.brass.opacity(0.85))
             }
             VStack(spacing: 5) {
-                Text(emptyTitle)
-                    .font(.system(size: 20, weight: .light, design: .serif))
-                    .foregroundStyle(AlbumTheme.ink)
-                Text(shelfEyebrow)
-                    .font(AlbumTheme.eyebrow)
-                    .tracking(2)
-                    .foregroundStyle(AlbumTheme.faint)
+                Text(emptyTitle).font(.system(size: 20, weight: .light, design: .serif)).foregroundStyle(AlbumTheme.ink)
+                Text(shelfEyebrow).font(AlbumTheme.eyebrow).tracking(2).foregroundStyle(AlbumTheme.faint)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -209,24 +156,16 @@ struct AlbumView: View {
     }
 
     private var summary: String {
-        let items = model.visible
-        let photos = items.filter(\.isImage)
-        let videos = items.filter(\.isVideo)
-        let totalDuration = videos.compactMap(\.duration).reduce(0, +)
+        let items = model.visible, photos = items.filter(\.isImage), videos = items.filter(\.isVideo)
+        let duration = videos.compactMap(\.duration).reduce(0, +)
         var parts: [String] = []
-        switch model.filter {
-        case .photos:
-            parts.append("\(photos.count) 张照片")
-            if let span = AlbumText.span(photos.map(\.shot)) { parts.append(span) }
-        case .videos:
+        if model.filter != .videos, model.filter != .all || !photos.isEmpty { parts.append("\(photos.count) 张照片") }
+        if model.filter != .photos, model.filter != .all || !videos.isEmpty {
             parts.append("\(videos.count) 段视频")
-            if totalDuration > 0 { parts.append("总时长 " + AlbumText.clock(totalDuration)) }
-        case .all:
-            if !photos.isEmpty { parts.append("\(photos.count) 张照片") }
-            if !videos.isEmpty {
-                parts.append("\(videos.count) 段视频")
-                if totalDuration > 0 { parts.append("总时长 " + AlbumText.clock(totalDuration)) }
-            }
+            if duration > 0 { parts.append("总时长 " + AlbumText.clock(duration)) }
+        }
+        if model.filter == .photos, let span = AlbumText.span(photos.map(\.shot)) { parts.append(span) }
+        if model.filter == .all {
             if parts.isEmpty { parts.append("\(items.count) 项") }
             if let span = AlbumText.span(items.filter(\.isMedia).map(\.shot)) { parts.append(span) }
         }

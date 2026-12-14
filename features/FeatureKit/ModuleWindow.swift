@@ -103,12 +103,12 @@ public final class ModuleWindow: NSWindow {
         }
     }
 
-    private static var isTestProcess: Bool {
+    private static let isTestProcess: Bool = {
         let info = ProcessInfo.processInfo
         return info.environment["MYCAL_TEST_ENVIRONMENT"] != nil
             || info.processName.contains("testing-helper")
             || info.processName.contains("xctest")
-    }
+    }()
 
     private static func storageKey(for title: String) -> String? {
         guard !title.isEmpty, !isTestProcess else { return nil }
@@ -126,6 +126,7 @@ public final class ModuleWindow: NSWindow {
 private final class WindowCoordinator: NSObject, NSWindowDelegate {
     private let storageKey: String?
     private var transitioningFullScreen = false
+    private var lastSaved: String?
 
     init(storageKey: String?) {
         self.storageKey = storageKey
@@ -155,6 +156,9 @@ private final class WindowCoordinator: NSObject, NSWindowDelegate {
     func save(_ window: NSWindow) {
         guard let storageKey, window.isVisible, !transitioningFullScreen,
               !window.styleMask.contains(.fullScreen), !window.isMiniaturized else { return }
-        UserDefaults.standard.set(NSStringFromRect(window.frame), forKey: storageKey)
+        let frame = NSStringFromRect(window.frame)
+        guard frame != lastSaved else { return }
+        lastSaved = frame
+        UserDefaults.standard.set(frame, forKey: storageKey)
     }
 }

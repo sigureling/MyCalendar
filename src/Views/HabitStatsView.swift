@@ -8,26 +8,14 @@ struct HabitStatsView: View {
     let store: DataStore
     let width: CGFloat
 
-    private var available: CGFloat {
-        max(0, width - Theme.planPaddingH * 2 - 1)
-    }
-
-    private var heat: CGFloat {
-        max(available / 6, Theme.habitHeatWidth + Theme.habitCellInset * 2)
-    }
-
-    private var name: CGFloat {
+    var body: some View {
+        let available = max(0, width - Theme.planPaddingH * 2 - 1)
+        let heat = max(available / 6, Theme.habitHeatWidth + Theme.habitCellInset * 2)
         let font = theme.nsFont(size: Theme.planTextSize)
         let longest = rows.map { ($0.task.title as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-        return min(available / 3, longest.rounded(.up) + Theme.habitCellInset * 2)
-    }
-
-    private var requirement: CGFloat {
-        max(0, available - heat - name)
-    }
-
-    var body: some View {
-        HStack(spacing: 0) {
+        let name = min(available / 3, longest.rounded(.up) + Theme.habitCellInset * 2)
+        let requirement = max(0, available - heat - name)
+        return HStack(spacing: 0) {
             column {
                 ForEach(rows, id: \.id) { row in
                     HabitNameCell(row: row, editing: editField == .title(row.id), store: store)
@@ -65,12 +53,8 @@ private struct HabitHeatStrip: View {
     let onToggleToday: () -> Void
     let onToggleYesterday: () -> Void
 
-    private var doneCount: Int {
-        row.past.filter { $0 }.count + (row.done ? 1 : 0)
-    }
-
     private var summaryHelp: String {
-        let base = "近 7 天 \(doneCount)/\(PlanStats.window)"
+        let base = "近 7 天 \(row.past.filter { $0 }.count + (row.done ? 1 : 0))/\(PlanStats.window)"
         return row.streak >= 2 ? "\(base) · 连续 \(row.streak) 天" : base
     }
 

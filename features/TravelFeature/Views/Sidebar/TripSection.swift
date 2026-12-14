@@ -7,12 +7,9 @@ struct TripSection: View {
 
     var body: some View {
         let isCurrent = model.sidebar == .trip(trip.id)
-
         let expanded = isCurrent && !model.tripCollapsed
-
         DisclosureRow(isExpanded: expanded, isSelected: isCurrent && model.selection == nil,
-                      toggle: { model.selectTrip(trip.id) },
-                      select: { model.selectTrip(trip.id) }) {
+                      toggle: { model.selectTrip(trip.id) }, select: { model.selectTrip(trip.id) }) {
             Image(systemName: isCurrent ? "suitcase.fill" : "suitcase").foregroundStyle(Color.accentColor).frame(width: 18)
             if model.renamingTripID == trip.id {
                 TripNameField(trip: trip)
@@ -40,7 +37,6 @@ struct TripSection: View {
                 RowButton(symbol: "trash", help: "删除旅行") { model.pendingDeletion = .trip(trip.id) }
             }
         }
-
         if expanded {
             TripSummary(trip: trip)
             days
@@ -51,18 +47,15 @@ struct TripSection: View {
     private var days: some View {
         let items = store.itinerary(in: trip.id)
         let segments = store.activeSegments(in: trip.id)
-        let placeByStop = Dictionary(items.map { ($0.stop.id, $0.place) }, uniquingKeysWith: { a, _ in a })
-        let itemByIndex = Dictionary(items.map { ($0.index, $0) }, uniquingKeysWith: { a, _ in a })
         let timeline = trip.timeline
-        let arrivals = timeline.map(\.startDay)
+        let placeByStop = Dictionary(items.map { ($0.stop.id, $0.place) }, uniquingKeysWith: { first, _ in first })
+        let itemByIndex = Dictionary(items.map { ($0.index, $0) }, uniquingKeysWith: { first, _ in first })
         var coveringStopByNight: [Int: Int] = [:]
         for (index, slot) in timeline.enumerated() where slot.nights > 0 {
-            for night in slot.startDay..<slot.endDay {
-                coveringStopByNight[night] = index
-            }
+            for night in slot.startDay..<slot.endDay { coveringStopByNight[night] = index }
         }
         let lastDay = max(trip.displayedNights, 1)
-        let itemsByDay = Dictionary(grouping: items, by: { arrivals[$0.index] })
+        let itemsByDay = Dictionary(grouping: items, by: { timeline[$0.index].startDay })
         return ForEach(0...lastDay, id: \.self) { day in
             let dayItems = itemsByDay[day] ?? []
             let coveringIndex = coveringStopByNight[day]
@@ -75,7 +68,7 @@ struct TripSection: View {
                      color: staying.map { Color.stop($0.index) } ?? .secondary,
                      sameStopPrevLodging: prevLodging) {
                 ForEach(dayItems, id: \.stop.id) { item in
-                    if item.index > 0, segments.indices.contains(item.index - 1) {
+                    if item.index > 0 {
                         let segment = segments[item.index - 1]
                         segmentRow(segment, km: placeByStop[segment.fromStopID].map { Geo.distanceKm($0, item.place) })
                     }
@@ -115,15 +108,13 @@ struct TripSection: View {
         let inThisTrip = Set(trip.stops.map(\.placeID))
         let used = store.placeIDsInTrips
         let all = store.allPlaces
-        let unused = all.filter { !used.contains($0.id) }
-        let others = all.filter { used.contains($0.id) }
         return HStack(spacing: 2) {
             Button { model.searchForStop(in: trip.id) } label: {
                 Label(trip.stops.isEmpty ? "添加第一站" : "添加一站", systemImage: "plus").font(.callout)
             }
             .buttonStyle(.borderless).help("搜索新地点（⌘F）")
             if !all.isEmpty {
-                existingMenu(unused: unused, others: others, inThisTrip: inThisTrip)
+                existingMenu(unused: all.filter { !used.contains($0.id) }, others: all.filter { used.contains($0.id) }, inThisTrip: inThisTrip)
             }
         }
     }
@@ -189,8 +180,8 @@ struct StopCard: View {
                     .font(.callout).padding(.leading, 28)
             }
         }
-        .padding(8).background(RoundedRectangle(cornerRadius: 7, style: .continuous)
-            .fill(Color(nsColor: .controlBackgroundColor).opacity(selected ? 1 : 0.92)))
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color(nsColor: .controlBackgroundColor).opacity(selected ? 1 : 0.92)))
         .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
             .strokeBorder(targeted ? Color.accentColor : (selected ? Color.orange.opacity(0.8) : (hovered ? stopColor.opacity(0.35) : Color.primary.opacity(0.06))),
                           lineWidth: targeted ? 2 : (selected ? 1.4 : 0.8)))
@@ -200,19 +191,17 @@ struct StopCard: View {
         .animation(.easeOut(duration: 0.14), value: hovered)
         .animation(.easeOut(duration: 0.16), value: selected)
         .dropDestination(for: String.self) { items, _ in
-            guard let trip = store.trip(tripID),
-                  let index = trip.stops.firstIndex(where: { $0.id == stop.id }) else { return false }
-            let day = trip.timeline[index].startDay
-            return items.first.map { model.drop($0, onDay: day, before: stop.id, in: tripID) } ?? false
+            guard let trip = store.trip(tripID), let index = trip.stops.firstIndex(where: { $0.id == stop.id }) else { return false }
+            return items.first.map { model.drop($0, onDay: trip.timeline[index].startDay, before: stop.id, in: tripID) } ?? false
         } isTargeted: { targeted = $0 }
     }
 
     private var notes: Binding<String> {
         Binding(get: { store.stop(stop.id, in: tripID)?.notes ?? "" }, set: { value in
-                    guard var updated = store.stop(stop.id, in: tripID) else { return }
-                    updated.notes = value
-                    store.updateStop(updated, in: tripID)
-                })
+            guard var updated = store.stop(stop.id, in: tripID) else { return }
+            updated.notes = value
+            store.updateStop(updated, in: tripID)
+        })
     }
 }
 
@@ -226,23 +215,19 @@ struct SegmentConnector: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Rectangle().fill((segment.mode?.tint ?? Color.accentColor).opacity(0.55)).frame(width: 2, height: 22)
-                    .padding(.leading, 18)
+                Rectangle().fill((segment.mode?.tint ?? Color.accentColor).opacity(0.55)).frame(width: 2, height: 22).padding(.leading, 18)
                 Image(systemName: segment.mode?.symbolName ?? "questionmark.circle")
                     .foregroundStyle(segment.mode?.tint ?? .secondary).frame(width: 16)
                 Text(segment.mode?.title ?? "交通未定").foregroundStyle(segment.mode == nil ? .secondary : .primary)
-                if !segment.notes.isEmpty {
-                    Text(segment.notes).foregroundStyle(.secondary).lineLimit(1)
-                }
+                if !segment.notes.isEmpty { Text(segment.notes).foregroundStyle(.secondary).lineLimit(1) }
                 Spacer(minLength: 0)
-                if let km, km > 0 {
-                    Text(Geo.formatKm(km)).foregroundStyle(.tertiary).monospacedDigit().help("直线距离")
-                }
+                if let km, km > 0 { Text(Geo.formatKm(km)).foregroundStyle(.tertiary).monospacedDigit().help("直线距离") }
             }
-            .font(.caption).padding(.trailing, 4).background(RoundedRectangle(cornerRadius: 5, style: .continuous)
+            .font(.caption).padding(.trailing, 4)
+            .background(RoundedRectangle(cornerRadius: 5, style: .continuous)
                 .fill(isSelected ? Color.accentColor.opacity(0.18) : (hovered ? Color.primary.opacity(0.06) : .clear))
-                .padding(.leading, 26)
-            ).contentShape(Rectangle())
+                .padding(.leading, 26))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
@@ -260,12 +245,11 @@ private struct TripNameField: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        TextField("旅行名称", text: $name).textFieldStyle(.roundedBorder).focused($focused).onAppear {
+        TextField("旅行名称", text: $name).textFieldStyle(.roundedBorder).focused($focused)
+            .onAppear {
                 name = trip.name
                 PendingEdit.register(editorID) { [self] in commit() }
-                PendingEdit.focusSoon {
-                    if model.renamingTripID == trip.id && !focused { focused = true }
-                }
+                PendingEdit.focusSoon { if model.renamingTripID == trip.id && !focused { focused = true } }
             }
             .onDisappear {
                 PendingEdit.unregister(editorID)
@@ -297,8 +281,7 @@ struct NightsStepper: View {
     var body: some View {
         HStack(spacing: 3) {
             if open {
-                button("minus", -1).disabled(nights == 0)
-                    .transition(.scale(scale: 0.7).combined(with: .opacity))
+                button("minus", -1).disabled(nights == 0).transition(.scale(scale: 0.7).combined(with: .opacity))
             }
             Text(nights == 0 ? "路过" : "\(nights) 晚")
                 .font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(.secondary)
@@ -306,8 +289,7 @@ struct NightsStepper: View {
                 .padding(.horizontal, 6).padding(.vertical, 1.5)
                 .background(Capsule().fill(Color.primary.opacity(open ? 0.09 : 0.06)))
             if open {
-                button("plus", 1).disabled(nights >= Stop.maxNights)
-                    .transition(.scale(scale: 0.7).combined(with: .opacity))
+                button("plus", 1).disabled(nights >= Stop.maxNights).transition(.scale(scale: 0.7).combined(with: .opacity))
             }
         }
         .onHover { hovering = $0 }

@@ -26,8 +26,8 @@ final class CalendarWindow: NSWindow {
         super.sendEvent(event)
     }
 
-    func applyStyle(_ style: VisualStyle) {
-        appearance = NSAppearance(named: Theme.style(style).isDark ? .darkAqua : .aqua)
+    func applyStyle() {
+        appearance = NSAppearance(named: .aqua)
         invalidateShadow()
     }
 }
@@ -67,11 +67,11 @@ extension CalendarWindow {
             content.addSubview(view)
         }
         w.contentView = content
-        w.applyStyle(store.data.settings.style ?? .standard)
+        w.applyStyle()
         w.styleCancellable = store.$data
-            .map { $0.settings.style ?? .standard }
-            .removeDuplicates().sink { [weak w] style in
-                w?.applyStyle(style)
+            .map { $0.settings.style }
+            .removeDuplicates().sink { [weak w] _ in
+                w?.invalidateShadow()
             }
         return w
     }

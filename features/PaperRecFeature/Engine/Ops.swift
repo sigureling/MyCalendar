@@ -33,16 +33,18 @@ enum Ops {
 
     static func moveFolders(_ tx: LibraryTx, keys: [String], parent: String) throws -> JSONValue {
         if !parent.isEmpty { _ = try folder(tx, parent) }
+        var taken = try tx.siblings(parent)
         for key in keys {
             var current = try folder(tx, key)
             if !parent.isEmpty, try tx.subtree(key).contains(parent) {
                 throw PaperError("collection_cycle", "不能移到自己或自己的子分类里")
             }
-            if let other = try tx.siblings(parent)[current.name], other != key {
+            if let other = taken[current.name], other != key {
                 throw PaperError("collection_name_collision", "目标里已有“\(current.name)”")
             }
             current.parent = parent
             try tx.put(.folders, current.json)
+            taken[current.name] = key
         }
         return ["moved": .int(keys.count)]
     }
@@ -74,8 +76,8 @@ enum Ops {
             _ = try folder(tx, key)
             ids.formUnion(try tx.subtree(key))
         }
-        var papers: [String] = []
-        for id in ids { papers += try tx.all("SELECT id FROM papers WHERE folder=?", [.string(id)]).map { $0["id"].string } }
+        let marks = ids.map { _ in "?" }.joined(separator: ",")
+        let papers = try tx.all("SELECT id FROM papers WHERE folder IN (\(marks))", ids.map { .string($0) }).map { $0["id"].string }
         if !papers.isEmpty { _ = try deletePapers(tx, ids: papers) }
         for id in ids { try tx.delete(.folders, id) }
         return ["collections": .int(ids.count), "items": .int(papers.count)]
@@ -83,8 +85,11 @@ enum Ops {
 
     static func deletePapers(_ tx: LibraryTx, ids: [String]) throws -> JSONValue {
         guard !ids.isEmpty else { throw PaperError("invalid_params", "没有要删除的文献") }
+        let marks = ids.map { _ in "?" }.joined(separator: ",")
+        let stored = try tx.all("SELECT id, pdf FROM papers WHERE id IN (\(marks))", ids.map { .string($0) })
+        var pdfs = Dictionary(stored.map { ($0["id"].string, $0["pdf"].string) }, uniquingKeysWith: { first, _ in first })
         for id in ids {
-            let pdf = try paper(tx, id)["pdf"].string
+            guard let pdf = pdfs.removeValue(forKey: id) else { throw PaperError("object_missing", "文献不存在，请刷新") }
             try tx.delete(.papers, id)
             if !pdf.isEmpty { tx.removeFile(pdf) }
         }
@@ -114,11 +119,9 @@ enum Ops {
     static func insertPaper(_ tx: LibraryTx, _ fields: [String: JSONValue], folder target: String, pdf: URL? = nil) throws -> String {
         _ = try folder(tx, target)
         let id = newID()
-        let defaults: [String: JSONValue] = [
-            "title": "", "authors": "[]", "date": "", "arxiv": .null,
-            "pdf": .null, "added": .string(Date().formatted(addedFormat)),
-        ]
-        var row = defaults.merging(fields) { _, new in new }
+        var row: [String: JSONValue] = ["title": "", "authors": "[]", "date": "", "arxiv": .null,
+                                        "pdf": .null, "added": .string(Date().formatted(addedFormat))]
+        row.merge(fields) { _, new in new }
         row["id"] = .string(id)
         row["folder"] = .string(target)
         if let pdf { row["pdf"] = .string(try tx.importPDF(pdf, as: id)) }
@@ -149,7 +152,9 @@ enum Ops {
     }
 
     static func get(_ transport: HTTPTransport, _ url: URL, _ code: String, _ site: String) async throws -> HTTPResponse {
-        do { return try await transport(HTTP.request(url)) }
+        var request = URLRequest(url: url, timeoutInterval: 30)
+        request.setValue("MyCalendar-Shufang/1.0", forHTTPHeaderField: "User-Agent")
+        do { return try await transport(request) }
         catch { throw PaperError(code, "无法连接 \(site)") }
     }
 

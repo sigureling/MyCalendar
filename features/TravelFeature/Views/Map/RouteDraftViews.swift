@@ -10,9 +10,7 @@ struct DraftMapOverlay: View {
         let cameraVersion = model.draftCameraVersion
         let draft = model.routeDraft ?? []
         let placesByID = store.placesByID
-        let points = draft.compactMap { id in
-            placesByID[id].flatMap { proxy.convert($0.coordinate, to: .local) }
-        }
+        let points = draft.compactMap { id in placesByID[id].flatMap { proxy.convert($0.coordinate, to: .local) } }
 
         Canvas { context, _ in
             _ = cameraVersion
@@ -26,8 +24,7 @@ struct DraftMapOverlay: View {
             }
             for point in points {
                 let radius: CGFloat = 16
-                let circle = Path(ellipseIn: CGRect(x: point.x - radius, y: point.y - radius,
-                                                    width: radius * 2, height: radius * 2))
+                let circle = Path(ellipseIn: CGRect(x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2))
                 context.stroke(circle, with: .color(.white.opacity(0.9)), style: StrokeStyle(lineWidth: 6))
                 context.stroke(circle, with: .color(.orange), style: StrokeStyle(lineWidth: 3))
             }
@@ -47,9 +44,7 @@ struct RouteDraftPanel: View {
             HStack {
                 Label("连线新建旅行", systemImage: "point.topleft.down.to.point.bottomright.curvepath").font(.headline)
                 Spacer()
-                if !draft.isEmpty {
-                    Text("已连 \(draft.count) 站").font(.caption).foregroundStyle(.secondary)
-                }
+                if !draft.isEmpty { Text("已连 \(draft.count) 站").font(.caption).foregroundStyle(.secondary) }
             }
             if !draft.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -84,12 +79,9 @@ private struct DraftActions: View {
                 .onSubmit { model.finishDrawingRoute(name: name) }
                 .onExitCommand { model.cancelDrawingRoute() }
             Spacer()
-            Button("撤销") { model.undoLastDraftStop() }
-                .disabled(isEmpty)
-            Button("取消") { model.cancelDrawingRoute() }
-                .keyboardShortcut(.cancelAction)
-            Button("创建旅行") { model.finishDrawingRoute(name: name) }
-                .buttonStyle(.borderedProminent).disabled(isEmpty)
+            Button("撤销") { model.undoLastDraftStop() }.disabled(isEmpty)
+            Button("取消") { model.cancelDrawingRoute() }.keyboardShortcut(.cancelAction)
+            Button("创建旅行") { model.finishDrawingRoute(name: name) }.buttonStyle(.borderedProminent).disabled(isEmpty)
         }
     }
 }

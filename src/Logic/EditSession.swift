@@ -54,11 +54,8 @@ struct EditSession: Equatable, Sendable {
             guard let i = tasks.firstIndex(where: { $0.id == id }) else { return tasks }
             let cleaned = Self.flatten(text)
             if target.isDay, let prefix = preservedPrefix {
-                if TimePrefix.parse(cleaned) != nil {
-                    tasks[i].text = cleaned
-                } else {
-                    tasks[i].text = cleaned.isEmpty ? prefix : prefix + " " + cleaned
-                }
+                tasks[i].text = TimePrefix.parse(cleaned) != nil ? cleaned
+                    : (cleaned.isEmpty ? prefix : prefix + " " + cleaned)
                 return DaySchedule.lines(tasks, timed: true).map(\.task)
             }
             tasks[i].text = cleaned

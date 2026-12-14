@@ -10,7 +10,8 @@ enum AlbumMover {
     static func apply(_ plan: AlbumPlan, root: URL) throws -> AlbumChange {
         let fm = FileManager.default
         try check(plan.moves, root: root)
-        for folder in plan.folders where !AlbumScope.inside(folder, root: root) {
+        let base = AlbumScope.components(root)
+        for folder in plan.folders where !AlbumScope.inside(AlbumScope.components(folder), base) {
             throw AlbumFailure(message: "只能在图片文件夹里新建文件夹")
         }
         var made: [URL] = [], done: [AlbumMove] = []
@@ -57,9 +58,10 @@ enum AlbumMover {
     }
 
     private static func check(_ moves: [AlbumMove], root: URL) throws {
+        let base = AlbumScope.components(root)
         for move in moves {
-            guard AlbumScope.inside(move.from, root: root),
-                  AlbumScope.within(move.to.deletingLastPathComponent(), root: root) else {
+            guard AlbumScope.inside(AlbumScope.components(move.from), base),
+                  AlbumScope.within(AlbumScope.components(move.to.deletingLastPathComponent()), base) else {
                 throw AlbumFailure(message: "只能整理图片文件夹里的内容")
             }
             if (try? move.from.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true {

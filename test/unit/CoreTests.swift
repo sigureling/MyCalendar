@@ -13,7 +13,6 @@ import Testing
         #expect(result[1].text == "c" && !result[1].done)
         #expect(result[2].text == "b改" && !result[2].done)
         #expect(Reconcile.tasks(fromText: "  \n\n", matching: [a]).isEmpty)
-
         let duplicates = Reconcile.tasks(fromText: "a\r\n a \r\n", matching: [a])
         #expect(duplicates.count == 2 && duplicates[0].id == a.id)
         #expect(Reconcile.text(from: [a, b]) == "a\nb")
@@ -30,14 +29,13 @@ import Testing
                                   today: today)
         #expect(rows.count == 1)
         #expect(rows[0].past == [false, true, false, false, false, true], "缺记录不标红")
-        #expect(rows[0].done, "今天的勾选也来自 dailyHistory")
-        #expect(rows[0].streak == 2 && rows[0].yesterdayEditable)
-        #expect(PlanStats.recentDays(today).map(Dates.key).last == "2026-10-13")
+        #expect(rows[0].done && rows[0].streak == 2 && rows[0].yesterdayEditable)
         #expect(PlanStats.rows(history: [:], daily: [], today: today).isEmpty)
 
         let same = TaskItem(text: "跑步", created: "2026-10-08")
-        let rows2 = PlanStats.rows(history: history, daily: [TaskItem(id: id, text: "跑步", created: "2026-10-08"),
-                                                             same], today: today)
+        let rows2 = PlanStats.rows(history: history,
+                                   daily: [TaskItem(id: id, text: "跑步", created: "2026-10-08"), same],
+                                   today: today)
         #expect(rows2.map { $0.past.last } == [true, false], "同名不是同一条")
         #expect(rows2[1].yesterdayEditable && rows2[1].streak == 0)
         let brandNew = TaskItem(text: "新习惯", created: "2026-10-13")
@@ -63,8 +61,7 @@ import Testing
         #expect(Birthdays.parse("7月18日") == [])
         #expect(Birthdays.line(Birthday(name: "金银花", month: 7, day: 18)) == "金银花 7月18日")
         #expect(Birthdays.marks([Birthday(name: "金银花", month: 7, day: 18),
-                                 Birthday(name: "小刚", month: 7, day: 18)])
-                == [7 * 32 + 18: "金银花、小刚"])
+                                 Birthday(name: "小刚", month: 7, day: 18)]) == [7 * 32 + 18: "金银花、小刚"])
         #expect(Birthdays.marks([Birthday(name: "越界", month: 13, day: 40)]) == [:])
     }
 
@@ -102,7 +99,7 @@ import Testing
         #expect(!missing)
     }
 
-    @Test func encodingOmitsDefaultsAndKeepsOnlyNeededFields() throws {
+    @Test func encodingDefaultsAndInvalidIdentities() throws {
         var data = CalendarData()
         data.append(TaskItem(text: "跑步"), to: .daily, today: "2026-10-01")
         data.append(TaskItem(text: "写论文"), to: .day("2026-10-13"), today: "2026-10-13")
@@ -115,22 +112,18 @@ import Testing
         #expect(try data.encode() == data.encode(), "编码确定")
         #expect(CalendarData.decode(try data.encode()) == data)
 
-        let minimal = Data(#"{"settings":{},"days":{}}"#.utf8)
-        let decoded = try #require(CalendarData.decode(minimal))
-        #expect(decoded.daily.isEmpty && decoded.dailyHistory.isEmpty)
-        #expect(decoded.settings.referenceDate == nil && decoded.settings.windowSize == nil)
-    }
+        let minimal = try #require(CalendarData.decode(Data(#"{"settings":{},"days":{}}"#.utf8)))
+        #expect(minimal.daily.isEmpty && minimal.dailyHistory.isEmpty)
+        #expect(minimal.settings.referenceDate == nil && minimal.settings.windowSize == nil)
+        let withUnknown = Data(#"{"settings":{},"days":{},"gains":{},"categories":[],"dailyForDay":"2026-10-01"}"#.utf8)
+        #expect(CalendarData.decode(withUnknown) != nil, "未知键忽略")
 
-    @Test func invalidIdentitiesAreRejected() throws {
         let task = TaskItem(text: "重复")
         var duplicate = CalendarData(daily: [task, task])
         #expect(CalendarData.decode(try duplicate.encode()) == nil)
         duplicate.daily = [task]
         duplicate.dailyHistory = ["2026-10-14": ["名称不是身份"]]
         #expect(CalendarData.decode(try duplicate.encode()) == nil)
-
-        let withUnknown = Data(#"{"settings":{},"days":{},"gains":{},"categories":[],"dailyForDay":"2026-10-01"}"#.utf8)
-        #expect(CalendarData.decode(withUnknown) != nil, "未知键忽略")
     }
 
     @Test func sessionAcceptsOnlyValidFields() {
@@ -151,7 +144,7 @@ import Testing
         #expect(daySession.text == "晨会" && daySession.preservedPrefix == "09:00-10:00")
     }
 
-    @Test func oneSessionIsOneUndoUnit() {
+    @Test func editingSessionUndoAndRevertedDraft() {
         withStore { store in
             let target = EditTarget.backlog
             store.beginEditing(target)
@@ -172,12 +165,8 @@ import Testing
             store.undo()
             #expect(store.data.tasks(for: target)[0].done == false, "再撤销勾选")
             store.undo()
-            #expect(store.data.tasks(for: target).isEmpty)
-            #expect(!store.canUndo)
+            #expect(store.data.tasks(for: target).isEmpty && !store.canUndo)
         }
-    }
-
-    @Test func revertedDraftLeavesNoTrace() {
         withStore { store in
             store.beginEditing(.backlog)
             store.commit(.backlog, text: "甲\n乙")

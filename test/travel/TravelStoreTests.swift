@@ -13,22 +13,17 @@ struct TravelStoreTests {
 
     @Test func placesAreSharedByTripsAndOutliveTheirStops() throws {
         let store = TravelStore(fileURL: nil)
-        let a = store.createTrip(name: "A")
-        let b = store.createTrip(name: "B")
-        let london = store.addPlace(place("London"))
-        let paris = store.addPlace(place("Paris"))
+        let a = store.createTrip(name: "A"), b = store.createTrip(name: "B")
+        let london = store.addPlace(place("London")), paris = store.addPlace(place("Paris"))
         #expect((store.tripsByPlace[london.id] ?? []).isEmpty)
 
         var s1 = try #require(store.addStop(placeID: london.id, to: a.id))
         var s2 = try #require(store.addStop(placeID: london.id, to: b.id))
-        s1.nights = 3
-        s1.notes = "博物馆"
-        s2.nights = 0
-        store.updateStop(s1, in: a.id)
-        store.updateStop(s2, in: b.id)
+        s1.nights = 3; s1.notes = "博物馆"; s2.nights = 0
+        store.updateStop(s1, in: a.id); store.updateStop(s2, in: b.id)
         #expect((store.tripsByPlace[london.id] ?? []).map(\.name) == ["A", "B"])
-        #expect(store.stop(s1.id, in: a.id)?.nights == 3 && store.stop(s2.id, in: b.id)?.nights == 0)
-        #expect(store.stop(s1.id, in: a.id)?.notes == "博物馆")
+        #expect(store.stop(s1.id, in: a.id)?.nights == 3 && store.stop(s1.id, in: a.id)?.notes == "博物馆")
+        #expect(store.stop(s2.id, in: b.id)?.nights == 0)
 
         let mid = try #require(store.addStop(placeID: paris.id, to: a.id))
         let back = try #require(store.addStop(placeID: london.id, to: a.id))
@@ -44,10 +39,8 @@ struct TravelStoreTests {
         #expect(store.trips.count == 1 && store.places.count == 3)
 
         store.deletePlace(paris.id)
-        #expect(store.place(paris.id) == nil)
-        #expect(store.trip(a.id)?.stops.map(\.id) == [s1.id, back.id])
-        #expect(store.trip(a.id)?.segments.isEmpty == true)
-        #expect(store.snapshot.validationIssues.isEmpty)
+        #expect(store.place(paris.id) == nil && store.trip(a.id)?.stops.map(\.id) == [s1.id, back.id])
+        #expect(store.trip(a.id)?.segments.isEmpty == true && store.snapshot.validationIssues.isEmpty)
 
         let drawn = store.createTrip(name: "连线", placeIDs: [london.id, UUID(), london.id])
         #expect(store.itinerary(in: drawn.id).map(\.place.name) == ["London", "London"])
@@ -79,12 +72,31 @@ struct TravelStoreTests {
         #expect(store.trip(trip.id)?.segments.count == 1)
     }
 
+    @Test func stopPlacementAndLodging() throws {
+        let store = TravelStore(fileURL: nil)
+        let a = store.addPlace(Place(name: "A", latitude: 1, longitude: 1))
+        let b = store.addPlace(Place(name: "B", latitude: 2, longitude: 2))
+        let trip = store.createTrip(name: "T", placeIDs: [a.id, b.id])
+        #expect(store.trip(trip.id)?.stops.map(\.nights) == [1, 1])
+        let c = store.addPlace(Place(name: "C", latitude: 3, longitude: 3))
+        let stop = try #require(store.addStop(placeID: c.id, toDay: 1, in: trip.id))
+        #expect(store.trip(trip.id)?.stops.map(\.placeID) == [a.id, b.id, c.id])
+        #expect(store.trip(trip.id)?.stops.map(\.nights) == [1, 0, 1])
+        store.moveStop(stop.id, toDay: 0, in: trip.id)
+        #expect(store.trip(trip.id)?.stops.map(\.placeID) == [a.id, c.id, b.id])
+        #expect(store.trip(trip.id)?.stops.map(\.nights) == [0, 1, 1])
+
+        store.setLodging("Clachaig Inn", night: 1, in: trip.id)
+        #expect(store.trip(trip.id)?.lodging == [1: "Clachaig Inn"])
+        store.setLodging("  ", night: 1, in: trip.id)
+        #expect(store.trip(trip.id)?.lodging.isEmpty == true)
+    }
+
     @Test func fileRoundTripsSavesLaterAndNeverOverwritesBadData() async throws {
         let dir = tempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let url = dir.appendingPathComponent("data.json")
-        var events: [String] = []
-        let store = TravelStore(fileURL: url, saveDelay: .milliseconds(20), log: { events.append($0) })
+        let store = TravelStore(fileURL: url, saveDelay: .milliseconds(5))
         let trip = store.createTrip(name: "英国之行")
         var stop = try #require(store.addPlace(place("Edinburgh"), to: trip.id))
         stop.nights = 3
@@ -92,15 +104,16 @@ struct TravelStoreTests {
         var updated = try #require(store.trip(trip.id))
         updated.startDate = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_800_000_000))
         store.updateTrip(updated)
-        for _ in 0..<80 where !events.contains(where: { $0.hasPrefix("已保存") }) {
-            try await Task.sleep(for: .milliseconds(5))
+        var saved = false
+        for _ in 0..<100 where !saved {
+            saved = (try? TravelStore.readData(at: url))?.trips.first?.name == "英国之行"
+            if !saved { try await Task.sleep(for: .milliseconds(2)) }
         }
-        #expect(events.contains { $0.hasPrefix("已保存") })
+        #expect(saved)
         #expect(TravelStore(fileURL: url).snapshot == store.snapshot)
 
-        let missing = UUID()
         let present = Place(name: "A", latitude: 1, longitude: 1)
-        let partial = AppData(places: [present], trips: [Trip(name: "T", stops: [Stop(placeID: present.id), Stop(placeID: missing)])])
+        let partial = AppData(places: [present], trips: [Trip(name: "T", stops: [Stop(placeID: present.id), Stop(placeID: UUID())])])
         try TravelStore.writeData(partial, to: url)
         let reloaded = TravelStore(fileURL: url)
         #expect(reloaded.itinerary(in: partial.trips[0].id).map(\.place.name) == ["A"])
@@ -132,14 +145,12 @@ struct TravelStoreTests {
         updated.startDate = Calendar.current.date(from: DateComponents(year: 2027, month: 6, day: 1))
         store.updateTrip(updated)
         let content = try #require(TripPDFContent.make(store: store, tripID: trip.id))
-        #expect(content.legs.count == 11)
-        #expect(content.stops[1].stay == "6月3日–6月5日 · 2 晚")
+        #expect(content.legs.count == 11 && content.stops[1].stay == "6月3日–6月5日 · 2 晚")
         let doc = try #require(PDFDocument(data: TripPDFRenderer(content: content, mapImage: nil).render()))
         #expect(doc.pageCount > 2)
         let bounds = try #require(doc.page(at: 0)?.bounds(for: .mediaBox))
         #expect(abs(bounds.width - 595.28) < 1 && abs(bounds.height - 841.89) < 1)
         let text = doc.string ?? ""
-        #expect(text.contains("城市 12") && text.contains("备注 12") && text.contains("时间安排"))
-        #expect(text.contains("路线地图不可用"))
+        #expect(text.contains("城市 12") && text.contains("备注 12") && text.contains("时间安排") && text.contains("路线地图不可用"))
     }
 }

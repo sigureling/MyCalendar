@@ -114,7 +114,7 @@ private struct TitleContent: View, @MainActor Equatable {
                 }
                 .padding(.horizontal, 7).padding(.vertical, 3)
                 .background(shape.fill(focusHovered ? theme.hover : theme.todayFill))
-                .overlay(shape.strokeBorder(theme.todayBorder.opacity(focusHovered ? 1 : 0.6), lineWidth: focusHovered ? 0.8 : 0.5))
+                .overlay(shape.strokeBorder(theme.accent.opacity(focusHovered ? 1 : 0.6), lineWidth: focusHovered ? 0.8 : 0.5))
             }
             .buttonStyle(.plain)
             .onHover { focusHovered = $0 }
@@ -135,7 +135,7 @@ private struct TitleContent: View, @MainActor Equatable {
                 }
                 .padding(.horizontal, 8).padding(.vertical, 3)
                 .background(shape.fill(reminderHovered ? theme.hover : theme.todayFill))
-                .overlay(shape.strokeBorder(theme.todayBorder, lineWidth: reminderHovered ? 0.8 : 0.5))
+                .overlay(shape.strokeBorder(theme.accent, lineWidth: reminderHovered ? 0.8 : 0.5))
             }
             .buttonStyle(.plain).frame(maxWidth: 170, alignment: .trailing)
             .onHover { reminderHovered = $0 }
@@ -211,7 +211,7 @@ struct MonthPickerView: View {
                               design: Theme.monoDesign)).monospacedDigit().frame(maxWidth: .infinity)
                 .padding(.vertical, 5)
                 .background(shape.fill(isCurrent ? theme.todayFill : (isHovered ? theme.hover : Color.clear)))
-                .overlay(shape.strokeBorder(isCurrent ? theme.todayBorder : (isHovered ? theme.divider : Color.clear), lineWidth: 0.75))
+                .overlay(shape.strokeBorder(isCurrent ? theme.accent : (isHovered ? theme.divider : Color.clear), lineWidth: 0.75))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain).foregroundStyle(theme.text)
@@ -228,7 +228,7 @@ private struct SaveFailureBadge: View {
 
     var body: some View {
         if let error = saver.failure {
-            Text("保存失败").font(.system(size: Theme.smallSize, design: theme.bodyDesign)).foregroundStyle(theme.missed).help(error)
+            Text("保存失败").font(.system(size: Theme.smallSize, design: theme.bodyDesign)).foregroundStyle(theme.accent).help(error)
         }
     }
 }

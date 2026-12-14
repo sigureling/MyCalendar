@@ -5,61 +5,19 @@ import FeatureKit
 struct BookTheme: Equatable {
     let brutal: Bool
 
-    var desk: NSColor {
-        brutal
-            ? NSColor(srgbRed: 0.780, green: 0.774, blue: 0.752, alpha: 1)
-            : NSColor(srgbRed: 0.800, green: 0.705, blue: 0.565, alpha: 1)
-    }
-    var deskGlow: NSColor {
-        NSColor(srgbRed: 0.945, green: 0.890, blue: 0.775, alpha: 1)
-    }
-    var paperTint: NSColor {
-        brutal
-            ? NSColor(srgbRed: 0.962, green: 0.956, blue: 0.938, alpha: 1)
-            : NSColor(srgbRed: 0.961, green: 0.949, blue: 0.910, alpha: 1)
-    }
-    var pageEdge: NSColor {
-        brutal
-            ? NSColor(srgbRed: 0.855, green: 0.848, blue: 0.825, alpha: 1)
-            : NSColor(srgbRed: 0.918, green: 0.880, blue: 0.796, alpha: 1)
-    }
-    var pageLine: NSColor {
-        brutal
-            ? NSColor(srgbRed: 0.12, green: 0.12, blue: 0.11, alpha: 0.32)
-            : NSColor(srgbRed: 0.45, green: 0.35, blue: 0.24, alpha: 0.24)
-    }
-    var shadow: NSColor {
-        brutal
-            ? NSColor(srgbRed: 0.08, green: 0.08, blue: 0.08, alpha: 1)
-            : NSColor(srgbRed: 0.24, green: 0.15, blue: 0.07, alpha: 1)
-    }
-    var ribbon: NSColor {
-        brutal
-            ? NSColor(srgbRed: 0.784, green: 0.125, blue: 0.094, alpha: 1)
-            : NSColor(srgbRed: 0.788, green: 0.306, blue: 0.231, alpha: 1)
-    }
-    var wall: Color {
-        brutal
-            ? Color(red: 0.937, green: 0.925, blue: 0.894)
-            : Color(red: 0.961, green: 0.949, blue: 0.910)
-    }
-    var ink: Color {
-        brutal
-            ? Color(red: 0.102, green: 0.100, blue: 0.098)
-            : Color(red: 0.180, green: 0.149, blue: 0.125)
-    }
+    var desk: NSColor { ns((0.780, 0.774, 0.752), (0.800, 0.705, 0.565)) }
+    var deskGlow: NSColor { NSColor(srgbRed: 0.945, green: 0.890, blue: 0.775, alpha: 1) }
+    var paperTint: NSColor { ns((0.962, 0.956, 0.938), (0.961, 0.949, 0.910)) }
+    var pageEdge: NSColor { ns((0.855, 0.848, 0.825), (0.918, 0.880, 0.796)) }
+    var pageLine: NSColor { ns((0.12, 0.12, 0.11), (0.45, 0.35, 0.24), alpha: brutal ? 0.32 : 0.24) }
+    var shadow: NSColor { ns((0.08, 0.08, 0.08), (0.24, 0.15, 0.07)) }
+    var ribbon: NSColor { ns((0.784, 0.125, 0.094), (0.788, 0.306, 0.231)) }
+    var wall: Color { color((0.937, 0.925, 0.894), (0.961, 0.949, 0.910)) }
+    var ink: Color { color((0.102, 0.100, 0.098), (0.180, 0.149, 0.125)) }
     var faint: Color { ink.opacity(brutal ? 0.56 : 0.48) }
     var accent: Color { Color(nsColor: ribbon) }
-    var shelf: Color {
-        brutal
-            ? Color(red: 0.765, green: 0.758, blue: 0.735)
-            : Color(red: 0.52, green: 0.35, blue: 0.23)
-    }
-    var shelfEdge: Color {
-        brutal
-            ? Color(red: 0.615, green: 0.608, blue: 0.588)
-            : Color(red: 0.38, green: 0.24, blue: 0.16)
-    }
+    var shelf: Color { color((0.765, 0.758, 0.735), (0.52, 0.35, 0.23)) }
+    var shelfEdge: Color { color((0.615, 0.608, 0.588), (0.38, 0.24, 0.16)) }
 
     var titleDesign: Font.Design { brutal ? .monospaced : .serif }
     var bodyDesign: Font.Design { brutal ? .monospaced : .rounded }
@@ -71,6 +29,16 @@ struct BookTheme: Equatable {
     var borderColor: Color { brutal ? ink.opacity(0.84) : .black.opacity(0.14) }
 
     var reader: ReaderStyle { ReaderStyle(ink: ink, accent: accent, paper: paperTint, wall: wall, isDark: false, brutal: brutal) }
+
+    private func ns(_ b: (CGFloat, CGFloat, CGFloat), _ f: (CGFloat, CGFloat, CGFloat), alpha: CGFloat = 1) -> NSColor {
+        let v = brutal ? b : f
+        return NSColor(srgbRed: v.0, green: v.1, blue: v.2, alpha: alpha)
+    }
+
+    private func color(_ b: (Double, Double, Double), _ f: (Double, Double, Double)) -> Color {
+        let v = brutal ? b : f
+        return Color(red: v.0, green: v.1, blue: v.2)
+    }
 
     private static let covers: [Color] = [
         Color(red: 0.30, green: 0.45, blue: 0.66), Color(red: 0.20, green: 0.50, blue: 0.45), Color(red: 0.66, green: 0.42, blue: 0.20),

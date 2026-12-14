@@ -10,7 +10,7 @@ actor PaperEngine {
     let db: LibraryDB
     let transport: HTTPTransport
     let changed: @Sendable () -> Void
-    private var tail: Task<Void, Never>?
+    private var tail: Task<JSONValue, Error>?
     private let lease: Int32
 
     init(db: LibraryDB, transport: @escaping HTTPTransport = HTTP.live, lease: Int32 = -1, changed: @escaping @Sendable () -> Void = {}) {
@@ -39,12 +39,12 @@ actor PaperEngine {
         if case .library = operation { return try db.snapshot() }
         let previous = tail
         let task = Task {
-            await previous?.value
+            _ = try? await previous?.value
             let result = try await execute(operation, body: body)
             changed()
             return result
         }
-        tail = Task { _ = try? await task.value }
+        tail = task
         return try await task.value
     }
 

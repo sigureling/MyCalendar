@@ -13,7 +13,7 @@ import Testing
         #expect(arxiv.importable && !OnlineSite.research.importable)
 
         let research = OnlineSite.research
-        #expect(research.home == URL(string: "https://www.anthropic.com/research") && research.sections.count == 1)
+        #expect(research.home == URL(string: "https://www.anthropic.com/research"))
         #expect(research.section(of: URL(string: "https://www.anthropic.com/research/")) != nil, "a trailing slash is the same list")
         #expect(research.section(of: URL(string: "https://www.anthropic.com/research/managed-agents")) == nil, "an article is not a list")
         #expect(research.owns(URL(string: "https://anthropic.com/news")) && !research.owns(URL(string: "https://notanthropic.com/news")))

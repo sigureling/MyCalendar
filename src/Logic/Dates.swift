@@ -30,9 +30,23 @@ enum Dates {
     static func gridParts(from p: DayParts) -> [DayParts] {
         let firstWeekday = ((p.weekdayIndex - (p.day - 1)) % 7 + 7) % 7
         let count = firstWeekday + daysInMonth(month: p.month, year: p.year) > 35 ? 42 : 35
-        guard let first = calendar.date(from: DateComponents(year: p.year, month: p.month, day: 1)),
-              let start = calendar.date(byAdding: .day, value: -firstWeekday, to: first) else { return [] }
-        return (0..<count).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }.map(parts)
+        var year = p.year, month = p.month, day = 1 - firstWeekday
+        if day <= 0 {
+            month -= 1
+            if month == 0 { month = 12; year -= 1 }
+            day += daysInMonth(month: month, year: year)
+        }
+        return (0..<count).map { index in
+            let part = DayParts(key: key(year: year, month: month, day: day), year: year, month: month, day: day,
+                                weekdayIndex: index % 7)
+            day += 1
+            if day > daysInMonth(month: month, year: year) {
+                day = 1
+                month += 1
+                if month > 12 { month = 1; year += 1 }
+            }
+            return part
+        }
     }
 
     static func key(year: Int, month: Int, day: Int) -> String {
@@ -64,15 +78,6 @@ enum Dates {
         return calendar.date(from: DateComponents(year: p[0], month: p[1], day: p[2]))
     }
 
-    static func weekdayIndex(_ date: Date) -> Int {
-        let w = calendar.component(.weekday, from: date)
-        return (w + 5) % 7
-    }
-
-    static func monday(of date: Date) -> Date {
-        calendar.date(byAdding: .day, value: -weekdayIndex(date), to: startOfDay(date)) ?? date
-    }
-
     static let weekdayNames = ["一", "二", "三", "四", "五", "六", "日"]
 
     static func dayHeading(_ key: String) -> (date: String, weekday: String) {
@@ -95,8 +100,16 @@ enum Dates {
     }
 
     static func weekDistance(from start: Date, to date: Date) -> Int {
-        let days = calendar.dateComponents([.day], from: monday(of: start), to: monday(of: date)).day ?? 0
-        return days / 7
+        let a = parts(start), b = parts(date)
+        return (dayOrdinal(b) - b.weekdayIndex - dayOrdinal(a) + a.weekdayIndex) / 7
+    }
+
+    private static func dayOrdinal(_ p: DayParts) -> Int {
+        let y = p.month <= 2 ? p.year - 1 : p.year
+        let era = (y >= 0 ? y : y - 399) / 400
+        let yoe = y - era * 400
+        let doy = (153 * (p.month + (p.month > 2 ? -3 : 9)) + 2) / 5 + p.day - 1
+        return era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy
     }
 
     static func nextMidnight(after date: Date) -> Date {

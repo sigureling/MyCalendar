@@ -38,6 +38,7 @@ public final class Travel {
 
     private func close() {
         model?.closeReading(restoreWindow: false)
+        model?.countryLookup.cancel()
         stop()
         store?.stopWatchingFile()
         resignObserver.map(NotificationCenter.default.removeObserver)

@@ -6,20 +6,15 @@ enum MapFit {
         span: MKCoordinateSpan(latitudeDelta: 28, longitudeDelta: 40)
     )
 
-    static func position(_ coords: [CLLocationCoordinate2D]) -> MapCameraPosition? {
-        rect(coords).map { .rect($0) }
-    }
+    static func position(_ coords: [CLLocationCoordinate2D]) -> MapCameraPosition? { rect(coords).map { .rect($0) } }
 
     static func rect(_ coords: [CLLocationCoordinate2D], paddingRatio: Double = 0.25) -> MKMapRect? {
         guard !coords.isEmpty else { return nil }
         if coords.count == 1 {
-            let region = MKCoordinateRegion(center: coords[0], span: MKCoordinateSpan(latitudeDelta: 2, longitudeDelta: 3))
-            return mapRect(for: region)
+            return mapRect(for: MKCoordinateRegion(center: coords[0], span: MKCoordinateSpan(latitudeDelta: 2, longitudeDelta: 3)))
         }
         var rect = MKMapRect.null
-        for c in coords {
-            rect = rect.union(MKMapRect(origin: MKMapPoint(c), size: MKMapSize(width: 0, height: 0)))
-        }
+        for c in coords { rect = rect.union(MKMapRect(origin: MKMapPoint(c), size: MKMapSize(width: 0, height: 0))) }
         let latitudes = coords.map(\.latitude)
         let midLatitude = ((latitudes.min() ?? 0) + (latitudes.max() ?? 0)) / 2
         let minSize = MKMapPointsPerMeterAtLatitude(midLatitude) * 20_000

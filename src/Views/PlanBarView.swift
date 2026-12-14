@@ -47,10 +47,7 @@ private struct PlanColumn: View, @MainActor Equatable {
 
     @ViewBuilder
     private func content(rows: [PlanStats.Row]) -> some View {
-        if editing {
-            TaskEditorView(initialText: store.editText ?? Reconcile.text(from: tasks), caretLine: caret,
-                           target: edit, store: store, fontSize: Theme.planTextSize)
-        } else if tasks.isEmpty {
+        if tasks.isEmpty {
             EmptyView()
         } else if edit == .daily {
             HabitStatsView(rows: rows, editField: editField, store: store, width: width)
@@ -70,7 +67,7 @@ private struct PlanColumn: View, @MainActor Equatable {
                         Image(systemName: "plus").font(.system(size: Theme.smallSize, weight: .semibold)).frame(width: 16, height: 16)
                             .foregroundStyle(addHovered ? theme.accent : theme.secondaryText)
                             .background(addHovered ? theme.todayFill : theme.hover, in: addShape)
-                            .overlay(addShape.strokeBorder(addHovered ? theme.todayBorder.opacity(0.55) : Color.clear, lineWidth: 0.5))
+                            .overlay(addShape.strokeBorder(addHovered ? theme.accent.opacity(0.55) : Color.clear, lineWidth: 0.5))
                     }
                     .buttonStyle(.plain)
                     .onHover { addHovered = $0 }
@@ -80,7 +77,8 @@ private struct PlanColumn: View, @MainActor Equatable {
             }
             Group {
                 if editing {
-                    content(rows: rows)
+                    TaskEditorView(initialText: store.editText ?? Reconcile.text(from: tasks), caretLine: caret,
+                                   target: edit, store: store, fontSize: Theme.planTextSize)
                 } else {
                     ScrollView(showsIndicators: false) {
                         content(rows: rows).frame(maxWidth: .infinity, alignment: .topLeading)

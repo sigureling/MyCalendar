@@ -1,15 +1,15 @@
 import SwiftUI
 
 struct CalendarRootView: View {
-    @StateObject private var rain: AmbientPlayer
-    @StateObject private var focus: FocusSession
+    @State private var rain: AmbientPlayer
+    @State private var focus: FocusSession
     @ObservedObject var environment: EnvironmentProvider
     @EnvironmentObject var store: DataStore
 
     @MainActor init(environment: EnvironmentProvider) {
         let player = AmbientPlayer()
-        _rain = StateObject(wrappedValue: player)
-        _focus = StateObject(wrappedValue: FocusSession(rain: player))
+        _rain = State(initialValue: player)
+        _focus = State(initialValue: FocusSession(rain: player))
         self.environment = environment
     }
 
@@ -44,7 +44,7 @@ struct CalendarRootView: View {
         .background(shape.fill(theme.card))
         .overlay(shape.strokeBorder(theme.windowBorder, lineWidth: theme.windowBorderWidth))
         .animation(.easeInOut(duration: 0.22), value: store.data.settings.style)
-        .preferredColorScheme(theme.isDark ? .dark : .light)
+        .preferredColorScheme(.light)
         .onAppear { CalendarIntegrations.setTheme(theme.style) }
         .onChange(of: store.data.settings.style) { _, next in
             CalendarIntegrations.setTheme(next ?? .standard)

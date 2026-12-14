@@ -22,14 +22,19 @@ struct TimeBox: Equatable, Sendable {
     }
 
     static func next(after now: Date, in boxes: [TimeBox]) -> TimeBox? {
-        boxes.filter { !$0.isDone && $0.start > now }.min { $0.start < $1.start }
+        boxes.reduce(nil) { (best: TimeBox?, box: TimeBox) -> TimeBox? in
+            guard !box.isDone, box.start > now, best.map({ box.start < $0.start }) ?? true else { return best }
+            return box
+        }
     }
 
     static func due(at now: Date, in boxes: [TimeBox]) -> TimeBox? {
-        boxes.filter {
-            guard !$0.isDone, $0.start <= now else { return false }
-            return now < max($0.start.addingTimeInterval(grace), $0.end ?? $0.start)
-        }.max { $0.start < $1.start }
+        boxes.reduce(nil) { (best: TimeBox?, box: TimeBox) -> TimeBox? in
+            guard !box.isDone, box.start <= now,
+                  now < max(box.start.addingTimeInterval(grace), box.end ?? box.start),
+                  best.map({ box.start > $0.start }) ?? true else { return best }
+            return box
+        }
     }
 
     private static func date(_ day: Dates.DayParts, minute: Int) -> Date? {

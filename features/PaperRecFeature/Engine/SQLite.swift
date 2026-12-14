@@ -30,7 +30,6 @@ final class SQLiteConnection {
             let i = Int32(index + 1)
             switch value {
             case .null: sqlite3_bind_null(statement, i)
-            case .bool(let b): sqlite3_bind_int64(statement, i, b ? 1 : 0)
             case .number(let n):
                 if n == n.rounded(), abs(n) < 9e15 { sqlite3_bind_int64(statement, i, Int64(n)) }
                 else { sqlite3_bind_double(statement, i, n) }

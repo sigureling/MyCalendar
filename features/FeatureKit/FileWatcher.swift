@@ -2,7 +2,7 @@ import Foundation
 
 @MainActor
 public final class FileWatcher {
-    private static let debounce: TimeInterval = 0.25
+    private static let debounce: TimeInterval = 0.15
     private static let retryDelay: TimeInterval = 0.5
     private static let maxArmAttempts = 10
 

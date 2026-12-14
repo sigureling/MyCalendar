@@ -86,9 +86,10 @@ struct PaperRecView: View {
         .tint(theme.accent)
         .environment(\.paperTheme, theme)
         .preferredColorScheme(theme.isDark ? .dark : .light)
-        .onAppear(perform: reload)
-        .onChange(of: client.ready) { _, ready in if ready { reload() } }
-        .onChange(of: client.revision) { _, _ in reload() }
+        .onAppear { if mode == .papers { reload() } }
+        .onChange(of: mode) { _, new in if new == .papers { reload() } }
+        .onChange(of: client.ready) { _, ready in if ready, mode == .papers { reload() } }
+        .onChange(of: client.revision) { _, _ in if mode == .papers { reload() } }
         .sheet(item: $sheet) { sheet in
             sheetView(sheet).environment(\.paperTheme, theme).tint(theme.accent)
         }

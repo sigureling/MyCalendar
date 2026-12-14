@@ -61,17 +61,12 @@ enum PlaceGrouping {
     static func groups(_ places: [Place]) -> [PlaceGroup] {
         let byCountry = Dictionary(grouping: places, by: \.countryCode)
         let codes = byCountry.keys.sorted { a, b in
-            switch (a, b) {
-            case (nil, _): false
-            case (_, nil): true
-            case let (a?, b?): countryName(a).compare(countryName(b), locale: locale) == .orderedAscending
-            }
+            guard let a, let b else { return a != nil }
+            return countryName(a).compare(countryName(b), locale: locale) == .orderedAscending
         }
         return codes.map { code in
             let members = byCountry[code] ?? []
-            guard code == uk else {
-                return PlaceGroup(scope: .country(code), places: members, loosePlaces: members)
-            }
+            guard code == uk else { return PlaceGroup(scope: .country(code), places: members, loosePlaces: members) }
             let subgroups = ukRegions.compactMap { region -> PlaceGroup? in
                 let inRegion = members.filter { $0.region == region }
                 return inRegion.isEmpty ? nil : PlaceGroup(scope: .ukRegion(region), places: inRegion, loosePlaces: inRegion)

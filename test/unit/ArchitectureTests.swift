@@ -5,52 +5,61 @@ import Foundation
     private static let root = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
-    private static func sourceFiles() -> [(path: String, name: String, layer: String, text: String)] {
-        let dir = root.appendingPathComponent("src")
-        let paths = (FileManager.default.enumerator(atPath: dir.path)?.allObjects as? [String]) ?? []
+    private static func swiftFiles(_ base: String) -> [(path: String, text: String)] {
+        let top = root.appendingPathComponent(base)
+        let paths = (FileManager.default.enumerator(atPath: top.path)?.allObjects as? [String]) ?? []
         return paths.filter { $0.hasSuffix(".swift") }.sorted().compactMap { path in
-            guard let text = try? String(contentsOf: dir.appendingPathComponent(path), encoding: .utf8) else { return nil }
-            let parts = path.split(separator: "/").map(String.init)
-            return (path, parts.last!, parts[0], text)
+            guard let text = try? String(contentsOf: top.appendingPathComponent(path), encoding: .utf8) else { return nil }
+            return (path: path, text: text)
         }
+    }
+
+    private static let srcFiles = swiftFiles("src")
+    private static let guideFiles = srcFiles.map { (path: "src/" + $0.path, text: $0.text) }
+        + swiftFiles("features").filter { $0.path.contains("/Views/") }.map { (path: "features/" + $0.path, text: $0.text) }
+    private static let sources: [(path: String, name: String, layer: String, text: String)] = srcFiles.map { file in
+        let parts = file.path.split(separator: "/").map(String.init)
+        return (path: file.path, name: parts.last!, layer: parts[0], text: file.text)
     }
 
     @Test func sourceStyleRules() {
         let literals = ["Color(red:", "Color(white:", "Color(hue:", "Color(.sRGB", "Color.white", "Color.black",
                         "NSColor(red:", "NSColor(white:", "NSColor(srgbRed:", "NSColor(calibrated", "#colorLiteral"]
         let guides = ["双击", "单击", "点击", "拖到", "拖进", "点右", "点上方", "Esc 完成", "即可"]
-        for base in ["src", "features"] {
-            let top = Self.root.appendingPathComponent(base)
-            let files = (FileManager.default.enumerator(atPath: top.path)?.allObjects as? [String]) ?? []
-            for path in files where path.hasSuffix(".swift") && (base == "src" || path.contains("/Views/")) {
-                let text = (try? String(contentsOf: top.appendingPathComponent(path), encoding: .utf8)) ?? ""
-                for literal in text.matches(of: /"[^"\n]*"/) {
-                    for word in guides where literal.output.contains(word) {
-                        #expect(Bool(false), "\(base)/\(path) 含引导字 \(literal.output)")
-                    }
+        var guideIssues: [String] = []
+        for (path, text) in Self.guideFiles {
+            for literal in text.matches(of: /"[^"\n]*"/) {
+                for word in guides where literal.output.contains(word) {
+                    guideIssues.append("\(path) 含引导字 \(literal.output)")
                 }
             }
         }
+        #expect(guideIssues.isEmpty, "\(guideIssues.joined(separator: "\n"))")
 
-        for (path, name, _, text) in Self.sourceFiles() {
-            for literal in literals where !path.hasPrefix("App/Themes/") && path != "App/Theme.swift" {
-                #expect(!text.contains(literal), "\(path) 含颜色字面量 \(literal)，颜色只能写在 App/Themes/ 或 Theme.swift")
+        let timerIssues = [("hasVerticalScroller = true", "出现垂直滚动条"), ("repeats: true", "出现重复定时器"),
+                           ("scheduledTimer", "出现 scheduledTimer"), ("Timer(fire:", "直接构造 Timer，改用 OneShotTimer"),
+                           ("Timer(timeInterval:", "直接构造 Timer，改用 OneShotTimer")]
+        for (path, name, _, text) in Self.sources {
+            var issues: [String] = []
+            if !path.hasPrefix("App/Themes/"), path != "App/Theme.swift" {
+                for literal in literals where text.contains(literal) {
+                    issues.append("\(path) 含颜色字面量 \(literal)，颜色只能写在 App/Themes/ 或 Theme.swift")
+                }
             }
             let scrolls = text.replacingOccurrences(of: "NSScrollView(", with: "")
                 .components(separatedBy: "ScrollView(").count - 1
             if scrolls > 0 {
-                #expect(["PlanBarView.swift"].contains(name),
-                        "\(name) 使用了滚动视图")
+                if !["PlanBarView.swift"].contains(name) { issues.append("\(name) 使用了滚动视图") }
                 let hidden = text.components(separatedBy: "ScrollView(showsIndicators: false)").count - 1
-                #expect(scrolls == hidden, "\(name) 存在未隐藏滚动条的 ScrollView")
+                if scrolls != hidden { issues.append("\(name) 存在未隐藏滚动条的 ScrollView") }
             }
-            #expect(!text.contains("hasVerticalScroller = true"))
-            #expect(!text.contains("repeats: true"), "\(name) 出现重复定时器")
-            #expect(!text.contains("scheduledTimer"), "\(name) 出现 scheduledTimer")
-            #expect(!text.contains("Timer(fire:") && !text.contains("Timer(timeInterval:"), "\(name) 直接构造 Timer，改用 OneShotTimer")
-            if text.contains("TimelineView(.periodic") {
-                #expect(["DayTimeRailView.swift", "FocusPanelView.swift"].contains(name))
+            for (literal, message) in timerIssues where text.contains(literal) {
+                issues.append("\(name) \(message)")
             }
+            if text.contains("TimelineView(.periodic"), !["DayTimeRailView.swift", "FocusPanelView.swift"].contains(name) {
+                issues.append("\(name) 出现周期性 TimelineView")
+            }
+            #expect(issues.isEmpty, "\(path): \(issues.joined(separator: "；"))")
         }
     }
 
@@ -58,7 +67,7 @@ import Foundation
         let manifest = try String(contentsOf: Self.root.appendingPathComponent("Package.swift"), encoding: .utf8)
         #expect(!manifest.contains(".package("), "Package.swift 不得引入第三方依赖")
 
-        for (_, name, _, text) in Self.sourceFiles() where text.contains("DataStore()") {
+        for (_, name, _, text) in Self.sources where text.contains("DataStore()") {
             #expect(name == "AppDelegate.swift", "\(name) 用了 DataStore()：会读写真实数据文件")
         }
         let testDir = Self.root.appendingPathComponent("test/unit")
@@ -80,12 +89,16 @@ import Foundation
     }
 
     @Test func dependenciesPointDown() {
-        let files = Self.sourceFiles()
         func declared(in layers: Set<String>) -> Set<String> {
             var types: Set<String> = []
-            for file in files where layers.contains(file.layer) {
-                for match in file.text.matches(of: /(?:class|struct|enum|protocol)\s+([A-Z]\w+)/) {
-                    types.insert(String(match.1))
+            for file in Self.sources where layers.contains(file.layer) {
+                for keyword in ["class ", "struct ", "enum ", "protocol "] {
+                    var search = file.text.startIndex..<file.text.endIndex
+                    while let range = file.text.range(of: keyword, range: search) {
+                        let name = file.text[range.upperBound...].prefix { $0.isLetter || $0.isNumber || $0 == "_" }
+                        if let first = name.first, first.isUppercase { types.insert(String(name)) }
+                        search = range.upperBound..<file.text.endIndex
+                    }
                 }
             }
             return types
@@ -93,7 +106,7 @@ import Foundation
         let appTypes = declared(in: ["App", "Views"])
         let stateTypes = declared(in: ["State"])
         let pureImports: Set<String> = ["Foundation", "CoreGraphics"]
-        for (_, name, layer, text) in files {
+        for (_, name, layer, text) in Self.sources {
             let forbidden: Set<String>
             switch layer {
             case "Logic": forbidden = appTypes.union(stateTypes)

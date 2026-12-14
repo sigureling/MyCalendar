@@ -158,12 +158,9 @@ struct MapSearchOverlay: View {
                     Button { add(toTrip: false) } label: { Label("加入连线", systemImage: "plus") }
                         .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
                 } else if let tripID = model.currentTripID, let trip = store.trip(tripID) {
-                    Button { add(toTrip: true) } label: {
-                        Label("加入“\(trip.name)”", systemImage: "plus").lineLimit(1)
-                    }
-                    .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
-                    Button { add(toTrip: false) } label: { Label("仅保存为地点", systemImage: "mappin") }
-                        .buttonStyle(.bordered)
+                    Button { add(toTrip: true) } label: { Label("加入“\(trip.name)”", systemImage: "plus").lineLimit(1) }
+                        .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                    Button { add(toTrip: false) } label: { Label("仅保存为地点", systemImage: "mappin") }.buttonStyle(.bordered)
                 } else {
                     Button { add(toTrip: false) } label: { Label("加入地点", systemImage: "mappin") }
                         .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
@@ -194,9 +191,7 @@ struct MapSearchOverlay: View {
     private func show(_ result: SearchResult?) {
         guard let result else { return }
         model.searchResult = result
-        let region = MKCoordinateRegion(center: result.coordinate,
-                                        span: MKCoordinateSpan(latitudeDelta: 0.8, longitudeDelta: 1.2))
-        withAnimation(.easeInOut(duration: 0.6)) { model.camera = .region(region) }
+        model.setCamera(.region(MKCoordinateRegion(center: result.coordinate, span: MKCoordinateSpan(latitudeDelta: 0.8, longitudeDelta: 1.2))))
     }
 
     private func add(toTrip: Bool) {

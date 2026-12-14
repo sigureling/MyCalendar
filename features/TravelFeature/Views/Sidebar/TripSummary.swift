@@ -56,9 +56,7 @@ struct TripSummary: View {
                 Spacer(minLength: 0)
                 if unplanned != 0 {
                     let tint = unplanned > 0 ? Color.orange : Color.red
-                    Button {
-                        store.fitEndDateToPlan(trip.id)
-                    } label: {
+                    Button { store.fitEndDateToPlan(trip.id) } label: {
                         Label(unplanned > 0 ? "\(unplanned) 晚未安排" : "超出 \(-unplanned) 晚",
                               systemImage: "exclamationmark.triangle.fill")
                             .padding(.horizontal, 6).padding(.vertical, 2)
@@ -96,28 +94,24 @@ struct NightsBar: View {
     var body: some View {
         let total = max(trip.displayedNights, 1)
         let unplanned = max(0, stats.unplannedNights ?? 0)
-        let spacing: CGFloat = 1.5
-        let passWidth: CGFloat = 3.5
+        let spacing: CGFloat = 1.5, passWidth: CGFloat = 3.5
         let barCount = trip.stops.count + (unplanned > 0 ? 1 : 0)
         let zeroCount = trip.stops.filter { $0.nights == 0 }.count
         GeometryReader { geo in
             let gaps = CGFloat(max(0, barCount - 1)) * spacing
-            let available = max(0, geo.size.width - CGFloat(zeroCount) * passWidth - gaps)
-            let unit = available / CGFloat(total)
+            let unit = max(0, geo.size.width - CGFloat(zeroCount) * passWidth - gaps) / CGFloat(total)
             HStack(spacing: spacing) {
                 ForEach(Array(trip.stops.enumerated()), id: \.element.id) { index, stop in
                     let name = places.indices.contains(index) ? places[index].name : ""
                     let active = selectedStopID == stop.id
-                    let dimmed = selectedStopID != nil && !active
                     let barWidth = stop.nights == 0 ? passWidth : max(unit * CGFloat(stop.nights), passWidth)
                     RoundedRectangle(cornerRadius: 3.5, style: .continuous)
                         .fill(Color.stop(index))
-                        .opacity(dimmed ? 0.52 : 1)
+                        .opacity(selectedStopID != nil && !active ? 0.52 : 1)
                         .frame(width: barWidth, height: active ? 18 : 15)
                         .overlay {
                             if active {
-                                RoundedRectangle(cornerRadius: 3.5, style: .continuous)
-                                    .strokeBorder(.white.opacity(0.9), lineWidth: 1.4)
+                                RoundedRectangle(cornerRadius: 3.5, style: .continuous).strokeBorder(.white.opacity(0.9), lineWidth: 1.4)
                             }
                         }
                         .overlay {
@@ -131,8 +125,8 @@ struct NightsBar: View {
                 }
                 if unplanned > 0 {
                     RoundedRectangle(cornerRadius: 3.5, style: .continuous).fill(Color.secondary.opacity(0.16))
-                        .overlay(RoundedRectangle(cornerRadius: 3.5, style: .continuous).strokeBorder(.secondary.opacity(0.4),
-                                                                                style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
+                        .overlay(RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                            .strokeBorder(.secondary.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
                         .frame(width: max(unit * CGFloat(unplanned), passWidth), height: 15).help("\(unplanned) 晚未安排")
                 }
                 Spacer(minLength: 0)

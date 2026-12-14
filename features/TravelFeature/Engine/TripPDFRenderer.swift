@@ -50,21 +50,20 @@ struct TripPDFRenderer {
 
         let title = Self.text(content.title.isEmpty ? "未命名旅行" : content.title, size: 26, weight: .bold)
         let range = Self.text(content.dateRange, size: 12, color: Self.secondary)
-        let titleH = Self.height(of: title, width: width)
-        let rangeH = Self.height(of: range, width: width)
+        let titleH = Self.height(of: title, width: width), rangeH = Self.height(of: range, width: width)
         blocks.append(Block(height: titleH + 6 + rangeH + 18) { rect in
             Self.draw(title, in: CGRect(x: rect.minX, y: rect.minY, width: width, height: titleH))
             Self.draw(range, in: CGRect(x: rect.minX, y: rect.minY + titleH + 6, width: width, height: rangeH))
         })
 
         let stats = content.stats
-        blocks.append(Block(height: 62 + 16) { rect in let gap: CGFloat = 10
+        blocks.append(Block(height: 62 + 16) { rect in
+            let gap: CGFloat = 10
             let boxW = (width - gap * CGFloat(stats.count - 1)) / CGFloat(stats.count)
             for (i, stat) in stats.enumerated() {
                 let box = CGRect(x: rect.minX + CGFloat(i) * (boxW + gap), y: rect.minY, width: boxW, height: 62)
                 Self.fillRounded(box, radius: 8, color: Self.cardFill)
-                Self.text(stat.label, size: 10, color: Self.secondary)
-                    .draw(with: box.insetBy(dx: 12, dy: 10), options: [.usesLineFragmentOrigin])
+                Self.text(stat.label, size: 10, color: Self.secondary).draw(with: box.insetBy(dx: 12, dy: 10), options: [.usesLineFragmentOrigin])
                 Self.text(stat.value, size: 16, weight: .semibold)
                     .draw(with: CGRect(x: box.minX + 12, y: box.minY + 28, width: boxW - 24, height: 24),
                           options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
@@ -73,8 +72,7 @@ struct TripPDFRenderer {
 
         if let timeline = content.timeline { blocks.append(timelineBlock(timeline)) }
 
-        let mapH = Self.mapSize.height
-        let image = mapImage
+        let mapH = Self.mapSize.height, image = mapImage
         blocks.append(Block(height: mapH + 20) { rect in
             let frame = CGRect(x: rect.minX, y: rect.minY, width: width, height: mapH)
             if let image {
@@ -82,9 +80,8 @@ struct TripPDFRenderer {
             } else {
                 Self.fillRounded(frame, radius: 10, color: Self.cardFill)
                 let msg = Self.text("路线地图不可用", size: 13, color: Self.secondary)
-                let h = Self.height(of: msg, width: width)
                 let size = msg.size()
-                msg.draw(at: CGPoint(x: frame.midX - size.width / 2, y: frame.midY - h / 2))
+                msg.draw(at: CGPoint(x: frame.midX - size.width / 2, y: frame.midY - Self.height(of: msg, width: width) / 2))
             }
             Self.strokeRounded(frame, radius: 10, color: Self.hairline)
         })
@@ -95,24 +92,20 @@ struct TripPDFRenderer {
             Self.draw(section, in: CGRect(x: rect.minX, y: rect.minY, width: width, height: sectionH))
         })
         if content.stops.isEmpty {
-            let t = Self.text("这次旅行还没有地点。", size: 11, color: Self.secondary)
-            blocks.append(Block(height: 20) { rect in t.draw(at: rect.origin) })
+            blocks.append(Block(height: 20) { rect in
+                Self.text("这次旅行还没有地点。", size: 11, color: Self.secondary).draw(at: rect.origin)
+            })
         }
         for (i, stop) in content.stops.enumerated() {
             blocks.append(contentsOf: stopBlocks(stop))
-            if i < content.legs.count {
-                blocks.append(legBlock(content.legs[i]))
-            }
+            if i < content.legs.count { blocks.append(legBlock(content.legs[i])) }
         }
         return blocks
     }
 
     func stopBlocks(_ stop: TripPDFContent.Stop) -> [Block] {
-        let width = contentWidth
-        let inset: CGFloat = 14
-        let badge: CGFloat = 24
-        let textX = inset + badge + 10
-        let textW = width - textX - inset
+        let width = contentWidth, inset: CGFloat = 14, badge: CGFloat = 24
+        let textX = inset + badge + 10, textW = width - textX - inset
         var blocks: [Block] = []
 
         let name = Self.text(stop.name, size: 15, weight: .semibold)
@@ -120,31 +113,33 @@ struct TripPDFRenderer {
         let address = stop.address.flatMap { $0.isEmpty ? nil : Self.text($0, size: 10, color: Self.secondary) }
         let addressH = address.map { Self.height(of: $0, width: textW) } ?? 0
         let headerH = inset + max(badge, nameH + (address == nil ? 0 : addressH + 2)) + 8
-        blocks.append(Block(height: headerH, keepWithNext: true) { rect in Self.cardPiece(rect, top: true, bottom: false)
-            let circle = CGRect(x: rect.minX + inset, y: rect.minY + inset, width: badge, height: badge)
-            Self.drawBadge(stop.number, in: circle, color: Self.stopColor(stop.number - 1))
+        blocks.append(Block(height: headerH, keepWithNext: true) { rect in
+            Self.cardPiece(rect, top: true, bottom: false)
+            Self.drawBadge(stop.number, in: CGRect(x: rect.minX + inset, y: rect.minY + inset, width: badge, height: badge),
+                           color: Self.stopColor(stop.number - 1))
             Self.draw(name, in: CGRect(x: rect.minX + textX, y: rect.minY + inset + 1, width: textW, height: nameH))
-            if let address { Self.draw(address, in: CGRect(x: rect.minX + textX, y: rect.minY + inset + nameH + 3, width: textW, height: addressH)) }
+            if let address {
+                Self.draw(address, in: CGRect(x: rect.minX + textX, y: rect.minY + inset + nameH + 3, width: textW, height: addressH))
+            }
         })
 
         var rows: [(String, String)] = [("时间", stop.stay)]
         for (label, text) in [("住宿", stop.lodging.joined(separator: "\n")), ("备注", stop.notes)] {
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { continue }
-            for (i, p) in trimmed.components(separatedBy: .newlines).enumerated() {
-                rows.append((i == 0 ? label : "", p.isEmpty ? " " : p))
+            for (i, line) in trimmed.components(separatedBy: .newlines).enumerated() {
+                rows.append((i == 0 ? label : "", line.isEmpty ? " " : line))
             }
         }
 
-        let labelW: CGFloat = 58
+        let labelW: CGFloat = 58, valueW = textW - labelW
         for (i, row) in rows.enumerated() {
             let isLast = i == rows.count - 1
             let label = Self.text(row.0, size: 10, weight: .medium, color: Self.secondary)
             let value = Self.text(row.1, size: 11, lineSpacing: 2.5)
-            let valueW = textW - labelW
             let valueH = Self.height(of: value, width: valueW)
-            let h = valueH + 5 + (isLast ? inset - 2 : 0)
-            blocks.append(Block(height: h) { rect in Self.cardPiece(rect, top: false, bottom: isLast)
+            blocks.append(Block(height: valueH + 5 + (isLast ? inset - 2 : 0)) { rect in
+                Self.cardPiece(rect, top: false, bottom: isLast)
                 label.draw(with: CGRect(x: rect.minX + textX, y: rect.minY + 1, width: labelW, height: 14),
                            options: [.usesLineFragmentOrigin])
                 Self.draw(value, in: CGRect(x: rect.minX + textX + labelW, y: rect.minY, width: valueW, height: valueH))
@@ -154,15 +149,13 @@ struct TripPDFRenderer {
     }
 
     func legBlock(_ leg: TripPDFContent.Leg) -> Block {
-        let width = contentWidth
-        let x: CGFloat = 14 + 12
+        let width = contentWidth, x: CGFloat = 14 + 12
         var string = "↓  \(leg.modeTitle)"
         let notes = leg.notes.trimmingCharacters(in: .whitespacesAndNewlines)
         if !notes.isEmpty { string += "  ·  \(notes)" }
         let t = Self.text(string, size: 10.5, weight: .medium, color: Self.secondary)
         let textW = width - x - 20
-        let h = Self.height(of: t, width: textW)
-        let total = max(30, h + 16)
+        let h = Self.height(of: t, width: textW), total = max(30, h + 16)
         return Block(height: total) { rect in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return }
             ctx.saveGState()
@@ -233,8 +226,7 @@ struct TripPDFRenderer {
             for (i, item) in timeline.items.enumerated() where item.nights == 0 {
                 let d: CGFloat = 14
                 let x = min(max(bar.minX + CGFloat(item.startDay) * dayW, bar.minX + d / 2), bar.maxX - d / 2)
-                let dot = CGRect(x: x - d / 2, y: bar.minY - d / 2 + 1, width: d, height: d)
-                Self.drawBadge(i + 1, in: dot, color: Self.stopColor(i), size: 8)
+                Self.drawBadge(i + 1, in: CGRect(x: x - d / 2, y: bar.minY - d / 2 + 1, width: d, height: d), color: Self.stopColor(i), size: 8)
             }
             if let span = timeline.spanNights, planned > span {
                 let x = bar.minX + CGFloat(span) * dayW
@@ -275,15 +267,12 @@ struct TripPDFRenderer {
     }
 
     func paginate(_ blocks: [Block]) -> [[(Block, CGFloat)]] {
-        let top = Self.margin
-        let bottom = Self.pageSize.height - Self.margin - 24
+        let top = Self.margin, bottom = Self.pageSize.height - Self.margin - 24
         var pages: [[(Block, CGFloat)]] = [[]]
-        var y = top
-        var i = 0
+        var y = top, i = 0
         while i < blocks.count {
             let block = blocks[i]
-            var groupH = block.height
-            var j = i
+            var j = i, groupH = block.height
             while blocks[j].keepWithNext, j + 1 < blocks.count {
                 j += 1
                 groupH += blocks[j].height
@@ -309,7 +298,7 @@ struct TripPDFRenderer {
               ] as CFDictionary) else { return Data() }
 
         let pages = paginate(makeBlocks())
-        let footerStamp = Fmt.day(content.generatedAt)
+        let footer = Self.text("MyCalendar 旅行 · \(content.title) · 生成于 \(Fmt.day(content.generatedAt))", size: 8.5, color: Self.secondary)
         for (index, page) in pages.enumerated() {
             ctx.beginPDFPage(nil)
             ctx.saveGState()
@@ -317,16 +306,13 @@ struct TripPDFRenderer {
             ctx.scaleBy(x: 1, y: -1)
             let previous = NSGraphicsContext.current
             NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
-
             for (block, y) in page {
                 block.draw(CGRect(x: Self.margin, y: y, width: contentWidth, height: block.height))
             }
-            let footer = Self.text("MyCalendar 旅行 · \(content.title) · 生成于 \(footerStamp)", size: 8.5, color: Self.secondary)
             footer.draw(at: CGPoint(x: Self.margin, y: Self.pageSize.height - Self.margin))
             let pageLabel = Self.text("第 \(index + 1) / \(pages.count) 页", size: 8.5, color: Self.secondary)
             pageLabel.draw(at: CGPoint(x: Self.pageSize.width - Self.margin - pageLabel.size().width,
                                        y: Self.pageSize.height - Self.margin))
-
             NSGraphicsContext.current = previous
             ctx.restoreGState()
             ctx.endPDFPage()

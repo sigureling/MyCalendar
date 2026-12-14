@@ -99,7 +99,7 @@ private struct StyleCard: View {
         let tile = RoundedRectangle(cornerRadius: preview.corner(max(1.5, preview.tileRadius * 0.45)), style: .continuous)
         return content().padding(5).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(preview.tile, in: tile).background(today ? preview.todayFill : Color.clear, in: tile)
-            .overlay(tile.strokeBorder(today ? preview.todayBorder : preview.tileBorder,
+            .overlay(tile.strokeBorder(today ? preview.accent : preview.tileBorder,
                                        lineWidth: max(0.5, preview.borderWidth)))
             .shadow(color: preview.tileShadow, radius: min(preview.shadowRadius, 1.5),
                     x: preview.shadowOffset.width * 0.6, y: preview.shadowOffset.height * 0.6)

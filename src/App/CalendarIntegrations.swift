@@ -14,16 +14,7 @@ enum CalendarIntegrations {
     ]
 
     static func setTheme(_ style: VisualStyle) {
-        Research.shared.setTheme(style.paperTheme)
+        Research.shared.setTheme(style == .brutal ? .brutal : .film)
         Books.shared.setStyle(brutal: style == .brutal)
-    }
-}
-
-extension VisualStyle {
-    var paperTheme: PaperTheme {
-        switch self {
-        case .film: .film
-        case .brutal: .brutal
-        }
     }
 }

@@ -34,8 +34,7 @@ struct ShelfView: View {
             ZStack {
                 theme.wall
                 if !theme.brutal {
-                    RadialGradient(colors: [Color(nsColor: theme.deskGlow).opacity(0.45), .clear],
-                                   center: .top, startRadius: 20, endRadius: 620)
+                    RadialGradient(colors: [Color(nsColor: theme.deskGlow).opacity(0.45), .clear], center: .top, startRadius: 20, endRadius: 620)
                 }
             }
         }
@@ -67,16 +66,11 @@ struct ShelfView: View {
                 tile.fill(theme.ink.opacity(theme.brutal ? 0.06 : 0.045))
                     .overlay(tile.strokeBorder(theme.borderColor, lineWidth: theme.borderWidth))
                     .frame(width: 68, height: 68)
-                Image(systemName: "books.vertical")
-                    .font(.system(size: 28, weight: theme.brutal ? .bold : .regular))
+                Image(systemName: "books.vertical").font(.system(size: 28, weight: theme.brutal ? .bold : .regular))
                     .foregroundStyle(theme.ink.opacity(0.55))
             }
-            Text("书架还空着")
-                .font(.system(size: 16, weight: theme.titleWeight, design: theme.titleDesign))
-                .foregroundStyle(theme.ink)
-            Text("PDF")
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
-                .foregroundStyle(theme.faint)
+            Text("书架还空着").font(.system(size: 16, weight: theme.titleWeight, design: theme.titleDesign)).foregroundStyle(theme.ink)
+            Text("PDF").font(.system(size: 11, weight: .medium, design: .monospaced)).foregroundStyle(theme.faint)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -138,28 +132,18 @@ struct ShelfView: View {
     private var shelfPlank: some View {
         let shape = RoundedRectangle(cornerRadius: theme.shelfRadius, style: .continuous)
         let edgeShape = UnevenRoundedRectangle(
-            topLeadingRadius: 0,
-            bottomLeadingRadius: theme.shelfRadius,
-            bottomTrailingRadius: theme.shelfRadius,
-            topTrailingRadius: 0
+            topLeadingRadius: 0, bottomLeadingRadius: theme.shelfRadius,
+            bottomTrailingRadius: theme.shelfRadius, topTrailingRadius: 0
         )
         return ZStack(alignment: .bottom) {
-            shape
-                .fill(LinearGradient(colors: [theme.shelf.opacity(theme.brutal ? 1 : 0.92), theme.shelf], startPoint: .top, endPoint: .bottom))
+            shape.fill(LinearGradient(colors: [theme.shelf.opacity(theme.brutal ? 1 : 0.92), theme.shelf], startPoint: .top, endPoint: .bottom))
                 .frame(height: 14)
                 .overlay(alignment: .top) {
-                    if !theme.brutal {
-                        Rectangle().fill(.white.opacity(0.22)).frame(height: 1)
-                    }
+                    if !theme.brutal { Rectangle().fill(.white.opacity(0.22)).frame(height: 1) }
                 }
-            edgeShape
-                .fill(theme.shelfEdge).frame(height: 4.5)
+            edgeShape.fill(theme.shelfEdge).frame(height: 4.5)
         }
-        .overlay {
-            if theme.brutal {
-                shape.strokeBorder(theme.borderColor, lineWidth: theme.borderWidth)
-            }
-        }
+        .overlay { if theme.brutal { shape.strokeBorder(theme.borderColor, lineWidth: theme.borderWidth) } }
         .shadow(
             color: theme.brutal ? theme.ink.opacity(0.42) : .black.opacity(0.20),
             radius: theme.brutal ? 0 : 5,

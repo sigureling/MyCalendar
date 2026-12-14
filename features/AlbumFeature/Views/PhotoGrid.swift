@@ -23,9 +23,7 @@ struct PhotoGrid: View {
     private var gap: CGFloat { mode.gap }
     private var rowHeight: CGFloat { mode.rowHeight }
 
-    private var previewTarget: URL? {
-        anchor ?? model.visible.first { model.selection.contains($0.url) }?.url
-    }
+    private var previewTarget: URL? { anchor ?? model.visible.first { model.selection.contains($0.url) }?.url }
 
     private var currentIndex: Int? {
         let items = model.visible
@@ -40,33 +38,23 @@ struct PhotoGrid: View {
                 ZStack(alignment: .bottom) {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
-                            GalleryHero(
-                                title: model.title,
-                                eyebrow: eyebrow,
-                                summary: summary,
-                                items: items,
-                                thumbnails: thumbnails,
-                                width: contentWidth,
-                                onOpen: preview
-                            )
-                            .padding(.horizontal, margin)
-                            .padding(.top, 22)
-                            .padding(.bottom, 18)
+                            GalleryHero(title: model.title, eyebrow: eyebrow, summary: summary,
+                                        lead: items.first(where: \.isImage) ?? items[0], cameras: model.cameras,
+                                        thumbnails: thumbnails, width: contentWidth, onOpen: preview)
+                                .padding(.horizontal, margin).padding(.top, 22).padding(.bottom, 18)
                             LazyVStack(alignment: .leading, spacing: gap) {
                                 ForEach(model.groupedDays) { day in
                                     Section {
                                         rows(day, width: contentWidth)
                                     } header: {
                                         DayDivider(day: day.day, count: day.items.count)
-                                            .padding(.top, 22)
-                                            .padding(.bottom, 8)
+                                            .padding(.top, 22).padding(.bottom, 8)
                                     }
                                 }
                             }
                             .padding(.horizontal, margin)
                             GalleryColophon(count: items.count)
-                                .padding(.horizontal, margin)
-                                .padding(.top, 36)
+                                .padding(.horizontal, margin).padding(.top, 36)
                                 .padding(.bottom, model.selection.isEmpty ? 36 : 86)
                         }
                         .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .topLeading)
@@ -129,12 +117,12 @@ struct PhotoGrid: View {
     }
 
     private func rows(_ day: ShotDay, width: CGFloat) -> some View {
-        ForEach(JustifiedRows.layout(day.items.map(\.aspect), width: width, target: rowHeight, spacing: gap), id: \.items) { row in
+        let layout = model.rows(for: day, width: width, target: rowHeight, spacing: gap)
+        return ForEach(layout, id: \.items) { row in
             HStack(alignment: .top, spacing: gap) {
                 ForEach(row.items, id: \.self) { index in
-                    let entry = day.items[index]
-                    cell(entry,
-                         size: CGSize(width: row.height * JustifiedRows.clamp(entry.aspect), height: row.height),
+                    cell(day.items[index],
+                         size: CGSize(width: row.height * day.aspects[index], height: row.height),
                          plate: day.start + index + 1)
                 }
             }
@@ -149,13 +137,8 @@ struct PhotoGrid: View {
     private func stepSelection(_ delta: Int, scrollProxy: ScrollViewProxy) -> KeyPress.Result {
         let items = model.visible
         guard !items.isEmpty else { return .ignored }
-        let nextIndex: Int
-        if let currentIndex {
-            nextIndex = min(max(0, currentIndex + delta), items.count - 1)
-        } else {
-            nextIndex = delta > 0 ? 0 : items.count - 1
-        }
-        focus(items[nextIndex].url, scrollProxy: scrollProxy)
+        let index = currentIndex.map { min(max(0, $0 + delta), items.count - 1) } ?? (delta > 0 ? 0 : items.count - 1)
+        focus(items[index].url, scrollProxy: scrollProxy)
         return .handled
     }
 
@@ -163,26 +146,22 @@ struct PhotoGrid: View {
         let items = model.visible
         guard !items.isEmpty else { return .ignored }
         guard let currentIndex else {
-            focus(down ? items[0].url : items[items.count - 1].url, scrollProxy: scrollProxy)
+            focus(items[down ? 0 : items.count - 1].url, scrollProxy: scrollProxy)
             return .handled
         }
-        let currentURL = items[currentIndex].url
-        if let cur = frameStore.frames[currentURL] {
+        if let cur = frameStore.frames[items[currentIndex].url] {
             let candidates = frameStore.frames.compactMap { url, rect -> (URL, CGRect)? in
-                if down { return rect.minY > cur.midY + 4 ? (url, rect) : nil }
-                return rect.maxY < cur.midY - 4 ? (url, rect) : nil
+                (down ? rect.minY > cur.midY + 4 : rect.maxY < cur.midY - 4) ? (url, rect) : nil
             }
-            if let nearestY = down ? candidates.map(\.1.minY).min() : candidates.map(\.1.maxY).max() {
-                let rowItems = candidates.filter { abs((down ? $0.1.minY : $0.1.maxY) - nearestY) < 16 }
-                if let best = rowItems.min(by: { abs($0.1.midX - cur.midX) < abs($1.1.midX - cur.midX) }) {
-                    focus(best.0, scrollProxy: scrollProxy)
-                    return .handled
-                }
+            let nearest = down ? candidates.map(\.1.minY).min() : candidates.map(\.1.maxY).max()
+            if let nearest, let best = candidates.filter({ abs((down ? $0.1.minY : $0.1.maxY) - nearest) < 16 })
+                .min(by: { abs($0.1.midX - cur.midX) < abs($1.1.midX - cur.midX) }) {
+                focus(best.0, scrollProxy: scrollProxy)
+                return .handled
             }
         }
-        let estimatedCols = max(1, Int((width / (rowHeight * 1.35 + gap)).rounded()))
-        let nextIndex = min(max(0, currentIndex + (down ? estimatedCols : -estimatedCols)), items.count - 1)
-        focus(items[nextIndex].url, scrollProxy: scrollProxy)
+        let cols = max(1, Int((width / (rowHeight * 1.35 + gap)).rounded()))
+        focus(items[min(max(0, currentIndex + (down ? cols : -cols)), items.count - 1)].url, scrollProxy: scrollProxy)
         return .handled
     }
 
@@ -226,11 +205,12 @@ struct PhotoGrid: View {
     }
 
     private func select(_ entry: AlbumEntry) {
-        if NSEvent.modifierFlags.contains(.shift), let anchor, let a = model.visible.firstIndex(where: { $0.url == anchor }),
+        if NSEvent.modifierFlags.contains(.shift), let anchor,
+           let a = model.visible.firstIndex(where: { $0.url == anchor }),
            let b = model.visible.firstIndex(where: { $0.url == entry.url }) {
             model.selection = Set(model.visible[min(a, b)...max(a, b)].map(\.url))
         } else {
-            if model.selection.remove(entry.url) == nil { model.selection.insert(entry.url) }
+            model.selection.formSymmetricDifference([entry.url])
             anchor = entry.url
         }
     }
@@ -241,7 +221,8 @@ private struct GalleryHero: View {
     let title: String
     let eyebrow: String
     let summary: String
-    let items: [AlbumEntry]
+    let lead: AlbumEntry
+    let cameras: [String]
     let thumbnails: Thumbnails
     let width: CGFloat
     let onOpen: (URL) -> Void
@@ -250,63 +231,35 @@ private struct GalleryHero: View {
 
     private let height: CGFloat = 228
 
-    private var lead: AlbumEntry { items.first(where: \.isImage) ?? items[0] }
-
-    private var cameras: [String] {
-        var result: [String] = []
-        for cam in items.lazy.compactMap(\.meta?.camera) where !result.contains(cam) {
-            result.append(cam)
-            if result.count == 3 { break }
-        }
-        return result
-    }
-
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
         ZStack(alignment: .bottomLeading) {
             AlbumTheme.surface
             if let image {
-                Image(nsImage: image)
-                    .resizable()
-                    .interpolation(.high)
-                    .aspectRatio(contentMode: .fill)
+                Image(nsImage: image).resizable().interpolation(.high).aspectRatio(contentMode: .fill)
                     .frame(width: width, height: height)
                     .scaleEffect(hovered ? 1.025 : 1.0)
                     .clipped()
                     .opacity(0.62)
                     .transition(.opacity)
             }
-            LinearGradient(
-                stops: [
-                    .init(color: AlbumTheme.canvas.opacity(0.18), location: 0),
-                    .init(color: AlbumTheme.canvas.opacity(0.52), location: 0.55),
-                    .init(color: AlbumTheme.canvas.opacity(0.94), location: 1),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            LinearGradient(
-                colors: [AlbumTheme.canvas.opacity(0.75), .clear],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
+            LinearGradient(stops: [
+                .init(color: AlbumTheme.canvas.opacity(0.18), location: 0),
+                .init(color: AlbumTheme.canvas.opacity(0.52), location: 0.55),
+                .init(color: AlbumTheme.canvas.opacity(0.94), location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [AlbumTheme.canvas.opacity(0.75), .clear], startPoint: .leading, endPoint: .trailing)
             LightLeak(opacity: 0.42)
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    Text(eyebrow)
-                        .font(AlbumTheme.eyebrow)
-                        .tracking(2.2)
-                        .foregroundStyle(AlbumTheme.brass)
-                    Rectangle()
-                        .fill(AlbumTheme.brass.opacity(0.45))
-                        .frame(width: 28, height: 0.75)
+                    Text(eyebrow).font(AlbumTheme.eyebrow).tracking(2.2).foregroundStyle(AlbumTheme.brass)
+                    Rectangle().fill(AlbumTheme.brass.opacity(0.45)).frame(width: 28, height: 0.75)
                     Spacer(minLength: 0)
                     if !cameras.isEmpty {
                         HStack(spacing: 6) {
                             ForEach(cameras, id: \.self) { cam in
-                                Text(cam)
-                                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                                Text(cam).font(.system(size: 9.5, weight: .medium, design: .monospaced))
                                     .foregroundStyle(AlbumTheme.ink.opacity(0.85))
                                     .padding(.horizontal, 8).padding(.vertical, 3)
                                     .background(AlbumTheme.canvas.opacity(0.55), in: Capsule())
@@ -317,28 +270,20 @@ private struct GalleryHero: View {
                 }
                 Spacer(minLength: 0)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(title)
-                        .font(AlbumTheme.heroTitle)
-                        .tracking(0.6)
-                        .foregroundStyle(AlbumTheme.ink)
+                    Text(title).font(AlbumTheme.heroTitle).tracking(0.6).foregroundStyle(AlbumTheme.ink)
                         .shadow(color: .black.opacity(0.45), radius: 12, y: 2)
                         .lineLimit(1)
                     HStack(spacing: 10) {
-                        Text(summary)
-                            .font(.system(size: 12, weight: .regular))
-                            .foregroundStyle(AlbumTheme.muted)
+                        Text(summary).font(.system(size: 12, weight: .regular)).foregroundStyle(AlbumTheme.muted)
                             .contentTransition(.numericText())
                         Spacer(minLength: 0)
                         if let specs = lead.meta?.specs, !specs.isEmpty {
-                            Text(specs)
-                                .font(AlbumTheme.mono)
-                                .foregroundStyle(AlbumTheme.brass.opacity(0.85))
+                            Text(specs).font(AlbumTheme.mono).foregroundStyle(AlbumTheme.brass.opacity(0.85))
                         }
                     }
                 }
             }
-            .padding(.horizontal, 26)
-            .padding(.vertical, 22)
+            .padding(.horizontal, 26).padding(.vertical, 22)
         }
         .frame(width: width, height: height)
         .clipShape(shape)
@@ -347,7 +292,7 @@ private struct GalleryHero: View {
         .onHover { hovered = $0 }
         .onTapGesture(count: 2) { onOpen(lead.url) }
         .animation(.easeOut(duration: 0.35), value: hovered)
-        .task(id: "\(lead.url.path)|\(lead.date.timeIntervalSince1970)") {
+        .task(id: Thumbnails.key(lead, side: max(width, 640))) {
             let loaded = await thumbnails.image(for: lead, side: max(width, 640), scale: scale)
             withAnimation(.easeOut(duration: 0.3)) { image = loaded }
         }
@@ -360,19 +305,12 @@ private struct DayDivider: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
-            Text(AlbumText.day(day))
-                .font(AlbumTheme.dayHeading)
-                .tracking(0.5)
-                .foregroundStyle(AlbumTheme.ink.opacity(0.92))
-            Rectangle()
-                .fill(LinearGradient(colors: [AlbumTheme.brass.opacity(0.35), AlbumTheme.hairline],
-                                     startPoint: .leading, endPoint: .trailing))
+            Text(AlbumText.day(day)).font(AlbumTheme.dayHeading).tracking(0.5).foregroundStyle(AlbumTheme.ink.opacity(0.92))
+            Rectangle().fill(LinearGradient(colors: [AlbumTheme.brass.opacity(0.35), AlbumTheme.hairline],
+                                            startPoint: .leading, endPoint: .trailing))
                 .frame(height: 0.75)
-            Text(String(format: "%02d FRAMES", count))
-                .font(AlbumTheme.eyebrow)
-                .tracking(1.6)
-                .foregroundStyle(AlbumTheme.faint)
-                .monospacedDigit()
+            Text(String(format: "%02d FRAMES", count)).font(AlbumTheme.eyebrow).tracking(1.6)
+                .foregroundStyle(AlbumTheme.faint).monospacedDigit()
         }
     }
 }
@@ -382,16 +320,12 @@ private struct GalleryColophon: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Rectangle()
-                .fill(LinearGradient(colors: [.clear, AlbumTheme.hairline], startPoint: .leading, endPoint: .trailing))
+            Rectangle().fill(LinearGradient(colors: [.clear, AlbumTheme.hairline], startPoint: .leading, endPoint: .trailing))
                 .frame(height: 0.5)
             Text(String(format: "FIN  ·  %02d FRAMES", count))
-                .font(.system(size: 9.5, weight: .medium, design: .monospaced))
-                .tracking(2.2)
-                .foregroundStyle(AlbumTheme.faint.opacity(0.75))
-                .fixedSize()
-            Rectangle()
-                .fill(LinearGradient(colors: [AlbumTheme.hairline, .clear], startPoint: .leading, endPoint: .trailing))
+                .font(.system(size: 9.5, weight: .medium, design: .monospaced)).tracking(2.2)
+                .foregroundStyle(AlbumTheme.faint.opacity(0.75)).fixedSize()
+            Rectangle().fill(LinearGradient(colors: [AlbumTheme.hairline, .clear], startPoint: .leading, endPoint: .trailing))
                 .frame(height: 0.5)
         }
     }
@@ -410,33 +344,24 @@ private struct SelectionDock: View {
             if selected.count == 1, let item = selected.first {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 7) {
-                        Text(item.name)
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundStyle(AlbumTheme.ink)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
+                        Text(item.name).font(.system(size: 11.5, weight: .medium)).foregroundStyle(AlbumTheme.ink)
+                            .lineLimit(1).truncationMode(.middle)
                         if let res = item.meta?.resolution {
-                            Text(res)
-                                .font(.system(size: 10, design: .monospaced))
-                                .foregroundStyle(AlbumTheme.faint)
+                            Text(res).font(.system(size: 10, design: .monospaced)).foregroundStyle(AlbumTheme.faint)
                         }
                     }
                     let line = [item.meta?.camera, item.meta?.specs, item.duration.map(AlbumText.clock)]
                         .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "  ·  ")
                     if !line.isEmpty {
-                        Text(line)
-                            .font(.system(size: 10, weight: .medium, design: .monospaced))
-                            .foregroundStyle(AlbumTheme.brass.opacity(0.92))
-                            .lineLimit(1)
+                        Text(line).font(.system(size: 10, weight: .medium, design: .monospaced))
+                            .foregroundStyle(AlbumTheme.brass.opacity(0.92)).lineLimit(1)
                     }
                 }
                 .frame(maxWidth: 440, alignment: .leading)
             } else {
                 HStack(spacing: 7) {
                     Circle().fill(AlbumTheme.accent).frame(width: 5, height: 5)
-                    Text("已选 \(selected.count) 项")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(AlbumTheme.ink)
+                    Text("已选 \(selected.count) 项").font(.system(size: 12, weight: .medium)).foregroundStyle(AlbumTheme.ink)
                         .monospacedDigit()
                 }
             }
@@ -455,8 +380,7 @@ private struct SelectionDock: View {
             .buttonStyle(.plain)
             .onHover { previewHover = $0 }
             Button(action: onClear) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 9.5, weight: .semibold))
+                Image(systemName: "xmark").font(.system(size: 9.5, weight: .semibold))
                     .foregroundStyle(clearHover ? AlbumTheme.ink : AlbumTheme.muted)
                     .frame(width: 22, height: 22)
                     .background(clearHover ? AlbumTheme.elevated : Color.clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
@@ -468,10 +392,8 @@ private struct SelectionDock: View {
         .padding(.horizontal, 14).padding(.vertical, 8)
         .background(shape.fill(AlbumTheme.shelf.opacity(0.92)))
         .overlay(alignment: .top) {
-            Rectangle()
-                .fill(LinearGradient(colors: [.clear, AlbumTheme.ink.opacity(0.14), .clear], startPoint: .leading, endPoint: .trailing))
-                .frame(height: 0.5)
-                .padding(.horizontal, 12)
+            Rectangle().fill(LinearGradient(colors: [.clear, AlbumTheme.ink.opacity(0.14), .clear], startPoint: .leading, endPoint: .trailing))
+                .frame(height: 0.5).padding(.horizontal, 12)
         }
         .overlay(shape.strokeBorder(AlbumTheme.border.opacity(0.85), lineWidth: 0.6))
         .shadow(color: .black.opacity(0.48), radius: 18, y: 8)
@@ -540,8 +462,7 @@ private struct PhotoCell: View {
             }
             .overlay(alignment: .topLeading) {
                 if selected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 18, weight: .semibold))
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(.white, AlbumTheme.accent)
                         .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
                         .padding(8)
@@ -565,15 +486,13 @@ private struct PhotoCell: View {
             .clipShape(shape)
             .shadow(color: .black.opacity(hovered ? 0.55 : 0.30), radius: hovered ? 14 : 6, y: hovered ? 6 : 3)
 
-            if mode == .gallery {
-                galleryPlate
-            }
+            if mode == .gallery { galleryPlate }
         }
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
         .animation(.spring(response: 0.24, dampingFraction: 0.78), value: selected)
         .animation(.easeOut(duration: 0.2), value: hovered)
-        .task(id: "\(entry.url.path)|\(entry.date.timeIntervalSince1970)|\(Thumbnails.bucket(side))") {
+        .task(id: Thumbnails.key(entry, side: side)) {
             let loaded = await thumbnails.image(for: entry, side: side, scale: scale)
             withAnimation(.easeOut(duration: 0.22)) { image = loaded }
         }
@@ -589,31 +508,22 @@ private struct PhotoCell: View {
             }
             if let specs = entry.meta?.specs, !specs.isEmpty {
                 HStack(spacing: 6) {
-                    Text(specs)
-                        .font(.system(size: 9.5, weight: .medium, design: .monospaced))
-                        .foregroundStyle(AlbumTheme.brass)
-                        .lineLimit(1)
+                    Text(specs).font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                        .foregroundStyle(AlbumTheme.brass).lineLimit(1)
                     if let cam = entry.meta?.camera {
                         Spacer(minLength: 4)
-                        Text(cam)
-                            .font(.system(size: 9, design: .monospaced))
-                            .opacity(0.75)
-                            .lineLimit(1)
+                        Text(cam).font(.system(size: 9, design: .monospaced)).opacity(0.75).lineLimit(1)
                     }
                 }
             }
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 10).padding(.top, 28).padding(.bottom, 8)
-        .background(LinearGradient(
-            stops: [
-                .init(color: .clear, location: 0),
-                .init(color: .black.opacity(0.38), location: 0.45),
-                .init(color: .black.opacity(0.76), location: 1),
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        ))
+        .background(LinearGradient(stops: [
+            .init(color: .clear, location: 0),
+            .init(color: .black.opacity(0.38), location: 0.45),
+            .init(color: .black.opacity(0.76), location: 1),
+        ], startPoint: .top, endPoint: .bottom))
         .transition(.opacity)
     }
 
@@ -621,23 +531,15 @@ private struct PhotoCell: View {
         VStack(alignment: .leading, spacing: 5) {
             Rectangle().fill(AlbumTheme.hairline).frame(height: 0.5)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(String(format: "PL.%02d", plate))
-                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                Text(String(format: "PL.%02d", plate)).font(.system(size: 9, weight: .semibold, design: .monospaced))
                     .foregroundStyle(AlbumTheme.brass.opacity(0.75))
-                Text(entry.name)
-                    .font(.system(size: 11, weight: .regular))
-                    .foregroundStyle(AlbumTheme.ink.opacity(0.85))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                Text(entry.name).font(.system(size: 11, weight: .regular)).foregroundStyle(AlbumTheme.ink.opacity(0.85))
+                    .lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 4)
                 if let specs = entry.meta?.specs, !specs.isEmpty {
-                    Text(specs)
-                        .font(.system(size: 9.5, design: .monospaced))
-                        .foregroundStyle(AlbumTheme.muted.opacity(0.9))
-                        .lineLimit(1)
+                    Text(specs).font(.system(size: 9.5, design: .monospaced)).foregroundStyle(AlbumTheme.muted.opacity(0.9)).lineLimit(1)
                 } else if let duration = entry.duration, entry.isVideo {
-                    Text(AlbumText.clock(duration))
-                        .font(.system(size: 9.5, design: .monospaced))
+                    Text(AlbumText.clock(duration)).font(.system(size: 9.5, design: .monospaced))
                         .foregroundStyle(AlbumTheme.muted.opacity(0.9))
                 }
             }

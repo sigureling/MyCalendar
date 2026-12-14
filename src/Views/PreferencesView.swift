@@ -81,13 +81,9 @@ struct PreferencesView: View {
     }
 
     private func setAutoStart(_ on: Bool) {
-        if let error = AutoStart.set(on) {
-            autoStartNote = "设置失败：\(error)"
-        } else if AutoStart.needsApproval {
-            autoStartNote = "需要在 系统设置 → 通用 → 登录项 中允许后才能生效"
-        } else {
-            autoStartNote = nil
-        }
+        autoStartNote = if let error = AutoStart.set(on) { "设置失败：\(error)" }
+            else if AutoStart.needsApproval { "需要在 系统设置 → 通用 → 登录项 中允许后才能生效" }
+            else { nil }
         autoStart = AutoStart.isEnabled
     }
 }

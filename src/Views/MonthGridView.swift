@@ -5,9 +5,10 @@ struct MonthGridView: View {
     @ObservedObject var environment: EnvironmentProvider
     @EnvironmentObject var store: DataStore
     @EnvironmentObject var holidays: HolidayProvider
+    @State private var cache = MonthGridCache()
 
     var body: some View {
-        let month = MonthModel.grid(displayMonth: store.displayMonth, todayKey: store.todayKey, data: store.data, holidays: holidays.marks)
+        let month = cache.grid(month: store.displayMonth, today: store.todayKey, data: store.data, holidays: holidays.marks)
         GeometryReader { geo in
             let grid = GridLayout(size: geo.size, rows: month.rows, gutter: !month.weekOffsets.isEmpty)
             VStack(spacing: GridLayout.spacing) {
@@ -36,6 +37,23 @@ struct MonthGridView: View {
         guard let firstKey = month.days.first?.key, let lastKey = month.days.last?.key,
               let first = Dates.date(fromKey: firstKey), let last = Dates.date(fromKey: lastKey) else { return }
         holidays.load(from: first, to: last)
+    }
+}
+
+private final class MonthGridCache {
+    private var month: Date?, today: String?, reference: String?
+    private var days: [String: [TaskItem]] = [:], birthdays: [Birthday] = []
+    private var notes: [String: String] = [:], holidays: [String: HolidayMark] = [:]
+    private var grid: MonthGrid?
+
+    func grid(month: Date, today: String, data: CalendarData, holidays: [String: HolidayMark]) -> MonthGrid {
+        if let grid, self.month == month, self.today == today, reference == data.settings.referenceDate,
+           days == data.days, birthdays == data.birthdays, notes == data.notes, self.holidays == holidays { return grid }
+        self.month = month; self.today = today; reference = data.settings.referenceDate
+        days = data.days; birthdays = data.birthdays; notes = data.notes; self.holidays = holidays
+        let next = MonthModel.grid(displayMonth: month, todayKey: today, data: data, holidays: holidays)
+        grid = next
+        return next
     }
 }
 
@@ -69,12 +87,8 @@ struct DayCellView: View {
     @State private var hovered = false
 
     private var helpText: String {
-        var parts: [String] = []
-        if let weatherHelp { parts.append(weatherHelp) }
-        if !model.agenda.isEmpty {
-            parts.append(model.agenda.map { ($0.task.done ? "✓ " : "• ") + $0.text }.joined(separator: "\n"))
-        }
-        return parts.joined(separator: "\n")
+        [weatherHelp, model.agenda.isEmpty ? nil : model.agenda.map { ($0.task.done ? "✓ " : "• ") + $0.text }.joined(separator: "\n")]
+            .compactMap { $0 }.joined(separator: "\n")
     }
 
     var body: some View {
@@ -131,7 +145,7 @@ struct DayCellView: View {
     private var background: some View {
         let shape = RoundedRectangle(cornerRadius: theme.tileRadius, style: .continuous)
         let border = model.isToday
-            ? theme.todayBorder
+            ? theme.accent
             : (hovered && model.inMonth
                 ? theme.accent.opacity(0.45)
                 : (model.inMonth ? theme.tileBorder : theme.outMonthBorder))

@@ -33,7 +33,7 @@ import Testing
         let shots: [(String, Date)] = [("b.jpg", Date(timeIntervalSince1970: day + 10)), ("c.jpg", Date(timeIntervalSince1970: 5)),
                                        ("a.jpg", Date(timeIntervalSince1970: day + 10)), ("d.jpg", Date(timeIntervalSince1970: day + 500))]
         let days = ShotDays.group(shots, date: { $0.1 }, name: { $0.0 }, calendar: calendar)
-        #expect(days.map { $0.day } == [Date(timeIntervalSince1970: day), Date(timeIntervalSince1970: 0)])
+        #expect(days.map(\.day) == [Date(timeIntervalSince1970: day), Date(timeIntervalSince1970: 0)])
         #expect(days.map { $0.items.map { $0.0 } } == [["d.jpg", "a.jpg", "b.jpg"], ["c.jpg"]])
 
         let rows = JustifiedRows.layout([1.5, 1, 0.75, 2, 1, 1], width: 600, target: 200, spacing: 6)
@@ -50,6 +50,9 @@ import Testing
         defer { try? fm.removeItem(at: root) }
         let a = root.appendingPathComponent("a.jpg"), b = root.appendingPathComponent("b.jpg")
         try Data("A".utf8).write(to: a); try Data("B".utf8).write(to: b)
+        let before = AlbumFiles.stamp(root)
+        try fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 60)], ofItemAtPath: root.path)
+        #expect(AlbumFiles.stamp(root) != before)
 
         #expect(throws: AlbumFailure.self) { try AlbumMover.apply(AlbumPlan(label: "", moves: [AlbumMove(from: a, to: b)]), root: root) }
         #expect(throws: AlbumFailure.self) {
@@ -77,16 +80,6 @@ import Testing
         #expect(read(iceland.appendingPathComponent("a 2.jpg")) == "A" && read(iceland.appendingPathComponent("b.jpg")) == "B")
         #expect(throws: AlbumFailure.self) { try AlbumMover.copy([AlbumMove(from: a, to: added)], root: root) }
         #expect(read(added) == "X")
-    }
-
-    @Test func folderStampSeesChangesThroughTheSameURL() throws {
-        let fm = FileManager.default
-        let folder = fm.temporaryDirectory.appendingPathComponent("album-\(UUID().uuidString)")
-        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? fm.removeItem(at: folder) }
-        let before = AlbumFiles.stamp(folder)
-        try fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 60)], ofItemAtPath: folder.path)
-        #expect(AlbumFiles.stamp(folder) != before)
     }
 
     @Test func sourceOnlyDeletesToSystemTrash() throws {

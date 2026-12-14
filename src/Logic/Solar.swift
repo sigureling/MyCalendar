@@ -23,9 +23,8 @@ enum Solar {
 
     static func events(on date: Date, latitude: Double, longitude: Double, calendar: Calendar) -> (sunrise: Event, sunset: Event)? {
         guard latitude.isFinite, longitude.isFinite, abs(latitude) <= 90, abs(longitude) <= 180,
-              let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: date) else { return nil }
-        let parts = calendar.dateComponents([.year, .month, .day], from: noon)
-        guard let civilMidnight = utc.date(from: parts) else { return nil }
+              let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: date),
+              let civilMidnight = utc.date(from: calendar.dateComponents([.year, .month, .day], from: noon)) else { return nil }
         let dayShift = Int(((longitude - Double(calendar.timeZone.secondsFromGMT(for: noon)) / 240) / 360).rounded())
         guard let midnight = utc.date(byAdding: .day, value: dayShift, to: civilMidnight) else { return nil }
         return (event(midnight: midnight, latitude: latitude, longitude: longitude, rising: true),

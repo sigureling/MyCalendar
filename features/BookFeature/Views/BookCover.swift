@@ -14,16 +14,12 @@ struct BookCover: View {
 
     var body: some View {
         let shape = UnevenRoundedRectangle(
-            topLeadingRadius: theme.spineRadius,
-            bottomLeadingRadius: theme.spineRadius,
-            bottomTrailingRadius: theme.cornerRadius,
-            topTrailingRadius: theme.cornerRadius
+            topLeadingRadius: theme.spineRadius, bottomLeadingRadius: theme.spineRadius,
+            bottomTrailingRadius: theme.cornerRadius, topTrailingRadius: theme.cornerRadius
         )
         let edgeShape = UnevenRoundedRectangle(
-            topLeadingRadius: 0,
-            bottomLeadingRadius: 0,
-            bottomTrailingRadius: theme.brutal ? 0 : 4,
-            topTrailingRadius: theme.brutal ? 0 : 4
+            topLeadingRadius: 0, bottomLeadingRadius: 0,
+            bottomTrailingRadius: theme.brutal ? 0 : 4, topTrailingRadius: theme.brutal ? 0 : 4
         )
         ZStack(alignment: .bottomLeading) {
             ZStack(alignment: .topTrailing) {
@@ -42,15 +38,13 @@ struct BookCover: View {
                         .frame(width: 11)
                 }
                 .overlay(alignment: .trailing) {
-                    Rectangle()
-                        .fill(LinearGradient(colors: [.clear, .black.opacity(0.08)], startPoint: .leading, endPoint: .trailing))
+                    Rectangle().fill(LinearGradient(colors: [.clear, .black.opacity(0.08)], startPoint: .leading, endPoint: .trailing))
                         .frame(width: 3)
                 }
                 .overlay(shape.strokeBorder(theme.borderColor, lineWidth: theme.borderWidth))
 
                 if isReading {
-                    BookmarkFlag(color: theme.accent)
-                        .offset(x: -12, y: -3)
+                    BookmarkFlag(color: theme.accent).offset(x: -12, y: -3)
                 }
             }
             .overlay(alignment: .topLeading) {
@@ -62,20 +56,13 @@ struct BookCover: View {
                 }
             }
             .background(alignment: .trailing) {
-                edgeShape
-                    .fill(Color(nsColor: theme.pageEdge))
-                    .overlay {
-                        if theme.brutal {
-                            edgeShape.strokeBorder(theme.borderColor, lineWidth: 1)
-                        }
-                    }
+                edgeShape.fill(Color(nsColor: theme.pageEdge))
+                    .overlay { if theme.brutal { edgeShape.strokeBorder(theme.borderColor, lineWidth: 1) } }
                     .frame(width: 6, height: Self.size.height - 4)
                     .offset(x: 3, y: 1)
             }
             .shadow(
-                color: theme.brutal
-                    ? theme.ink.opacity(hovered ? 0.62 : 0.48)
-                    : .black.opacity(hovered ? 0.30 : 0.20),
+                color: theme.brutal ? theme.ink.opacity(hovered ? 0.62 : 0.48) : .black.opacity(hovered ? 0.30 : 0.20),
                 radius: theme.brutal ? 0 : (hovered ? 8 : 4),
                 x: theme.brutal ? (hovered ? 4 : 3) : 2,
                 y: theme.brutal ? (hovered ? 6 : 3) : (hovered ? 7 : 3)

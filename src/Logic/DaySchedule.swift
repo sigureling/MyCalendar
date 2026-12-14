@@ -9,17 +9,18 @@ enum DaySchedule {
     }
 
     static func lines(_ tasks: [TaskItem], timed: Bool) -> [Line] {
+        guard !tasks.isEmpty else { return [] }
         guard timed else {
             return tasks.indices
-                .sorted { (!tasks[$0].done && tasks[$1].done) || (tasks[$0].done == tasks[$1].done && $0 < $1) }
+                .sorted { (tasks[$0].done ? 1 : 0, $0) < (tasks[$1].done ? 1 : 0, $1) }
                 .map { Line(index: $0, task: tasks[$0], text: tasks[$0].title) }
         }
         let spans = tasks.map { TimePrefix.parse($0.text) }
         return tasks.indices
             .sorted { (spans[$0]?.start ?? Int.max, $0) < (spans[$1]?.start ?? Int.max, $1) }
             .map { i in
-                let text = spans[i].map { TimePrefix.clockText($0.start) + ($0.body.isEmpty ? "" : " " + $0.body) }
-                return Line(index: i, task: tasks[i], text: text ?? tasks[i].title)
+                guard let span = spans[i] else { return Line(index: i, task: tasks[i], text: tasks[i].title) }
+                return Line(index: i, task: tasks[i], text: TimePrefix.clockText(span.start) + (span.body.isEmpty ? "" : " " + span.body))
             }
     }
 }

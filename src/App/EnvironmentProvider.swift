@@ -10,12 +10,13 @@ final class EnvironmentProvider: ObservableObject {
         let longitude: Double
     }
 
-    @Published private(set) var position: Position?
+    @Published private(set) var position: Position? { didSet { sunCache = [:] } }
     @Published private(set) var weather: [String: WeatherKind] = [:]
     @Published private(set) var fetchedAt: Date? {
-        didSet { updatedText = fetchedAt.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "" }
+        didSet { weatherSuffix = fetchedAt.map { " · 天气更新于 \($0.formatted(date: .abbreviated, time: .shortened)) · Open-Meteo" } }
     }
-    private var updatedText = ""
+    private var weatherSuffix: String?
+    private var sunCache: [String: SunTimes] = [:]
     private let source: any PositionSource
     private let fetch: (URL) async throws -> Data
     private static let refreshInterval: TimeInterval = 30 * 60
@@ -44,7 +45,8 @@ final class EnvironmentProvider: ObservableObject {
     func refresh(dayKey: String) {
         currentDay = dayKey
         guard position != nil, requestedDay != dayKey else { return }
-        weather = weather.filter { $0.key >= dayKey }
+        let kept = weather.filter { $0.key >= dayKey }
+        if kept != weather { weather = kept }
         request(dayKey: dayKey)
     }
 
@@ -79,12 +81,14 @@ final class EnvironmentProvider: ObservableObject {
     }
 
     func sunTimes(dayKey: String) -> SunTimes {
+        if let cached = sunCache[dayKey] { return cached }
+        guard let position, let date = Dates.date(fromKey: dayKey) else { return SunTimes(sunrise: nil, sunset: nil) }
         let calendar = Dates.calendar
-        guard let position, let date = Dates.date(fromKey: dayKey),
-              let events = Solar.events(on: date, latitude: position.latitude, longitude: position.longitude, calendar: calendar) else {
-            return SunTimes(sunrise: nil, sunset: nil)
-        }
-        return SunTimes(sunrise: events.sunrise.minute(calendar: calendar), sunset: events.sunset.minute(calendar: calendar))
+        let sun = Solar.events(on: date, latitude: position.latitude, longitude: position.longitude, calendar: calendar)
+            .map { SunTimes(sunrise: $0.sunrise.minute(calendar: calendar), sunset: $0.sunset.minute(calendar: calendar)) }
+            ?? SunTimes(sunrise: nil, sunset: nil)
+        sunCache[dayKey] = sun
+        return sun
     }
 
     func dayEnvironment(dayKey: String, now: Date) -> (sun: SunTimes, night: Bool) {
@@ -95,8 +99,8 @@ final class EnvironmentProvider: ObservableObject {
     }
 
     func weatherHelp(dayKey: String) -> String? {
-        guard let kind = weather[dayKey], fetchedAt != nil else { return nil }
-        return "\(kind.label) · 天气更新于 \(updatedText) · Open-Meteo"
+        guard let kind = weather[dayKey], let suffix = weatherSuffix else { return nil }
+        return kind.label + suffix
     }
 
     static func preview() -> EnvironmentProvider {

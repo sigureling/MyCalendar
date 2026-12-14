@@ -10,6 +10,15 @@ import Testing
         RunLoop.main.run(until: Date().addingTimeInterval(seconds))
     }
 
+    private func wait(_ timeout: TimeInterval = 0.5, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if condition() { return true }
+            pump(0.005)
+        }
+        return condition()
+    }
+
     private func send(_ window: NSWindow, _ type: NSEvent.EventType, _ point: NSPoint, clicks: Int = 1) throws {
         window.sendEvent(try #require(NSEvent.mouseEvent(
             with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
@@ -46,6 +55,18 @@ import Testing
         #expect(clamped.maxX <= large.maxX && clamped.minY >= large.minY)
     }
 
+    @Test func oneShotTimerFiresOnceAndStopsWhenCancelled() {
+        let fired = OneShotTimer()
+        let cancelled = OneShotTimer()
+        var count = 0
+        fired.schedule(at: Date(timeIntervalSinceNow: 0.01)) { count += 1 }
+        cancelled.schedule(at: Date(timeIntervalSinceNow: 0.01)) { count += 10 }
+        cancelled.cancel()
+        #expect(fired.isArmed && !cancelled.isArmed)
+        pump(0.03)
+        #expect(count == 1 && !fired.isArmed)
+    }
+
     @Test func draggingASpanStartsANewLineInTheDayPlan() throws {
         _ = NSApplication.shared
         let day = "2026-10-26"
@@ -76,7 +97,7 @@ import Testing
         try send(window, .leftMouseDown, point(480))
         for step in 1...3 { try send(window, .leftMouseDragged, point(480 + 30 * step)) }
         try send(window, .leftMouseUp, point(570))
-        pump(0.1)
+        #expect(wait { !store.data.tasks(on: day).isEmpty })
 
         let created = try #require(store.data.tasks(on: day).first)
         #expect(store.isEditing(.day(day), field: .title(created.id)))

@@ -3,36 +3,24 @@ import Testing
 @testable import PaperRecFeature
 
 @Suite struct LibraryTests {
-    private func folder(_ id: String, _ name: String, _ parent: String = "") -> JSONValue {
-        ["id": .string(id), "name": .string(name), "parent": .string(parent)]
-    }
-    private func paper(_ id: String, _ title: String, date: String = "", in folder: String = "", pdf: Bool = false) -> JSONValue {
-        ["id": .string(id), "title": .string(title), "authors": .strings([]), "date": .string(date),
-         "added": "2026-10-01T00:00:00Z", "folder": .string(folder), "pdf_path": pdf ? .string("/tmp/\(id).pdf") : .null]
-    }
-    private var tree: [JSONValue] {
-        [folder("B", "02_脑科学"), folder("A", "01_强化学习"), folder("A2", "世界模型", "A"), folder("A1", "离线 RL", "A"), folder("A11", "基准", "A1"), folder("E", "空的")]
-    }
+    typealias F = EngineFixtures
 
-    @Test func treeOrderCountsAndRows() {
-        let library = Library(papers: [paper("P1", "CQL", in: "A1"), paper("P2", "IQL", in: "A11"), paper("P3", "Dreamer", in: "A2"),
-                                       paper("P5", "Ghost folder", in: "GONE")], folders: tree)
+    @Test func snapshotBuildsTreeCountsRowOrderAndItems() {
+        let library = Library(papers: [F.paperRow("P1", "Old", date: "2019", in: "A1"),
+            F.paperRow("P2", "Newer", date: "2024-06", in: "A11"),
+            F.paperRow("P3", "Newest", date: "2024-07-02", in: "A2", pdf: true),
+            F.paperRow("P5", "Ghost", in: "GONE")],
+            folders: [F.folderRow("B", "02_脑科学"), F.folderRow("A", "01_强化学习"), F.folderRow("A2", "世界模型", "A"),
+                F.folderRow("A1", "离线 RL", "A"), F.folderRow("A11", "基准", "A1"), F.folderRow("E", "空的")])
         #expect(library.roots == ["A", "B", "E"], "siblings by name, numeric prefixes in order")
         #expect(library.treeOrder() == ["A", "A1", "A11", "A2", "B", "E"])
         #expect(library.folders["A11"]?.path == "01_强化学习/离线 RL/基准")
-        #expect(library.folders["A1"]?.direct == 1 && library.folders["A1"]?.total == 2, "A1 holds P1, its child A11 holds P2")
+        #expect(library.folders["A1"]?.direct == 1 && library.folders["A1"]?.total == 2)
         #expect(library.folders["A"]?.total == 3 && library.folders["A"]?.direct == 0)
         #expect(library.subtree("A1") == ["A1", "A11"] && library.depth("A11") == 2)
-        #expect(library.items(in: .folder("A11")).map(\.id) == ["P2"])
-        #expect(library.rows(expanded: ["A"]).map(\.key) == ["A", "A1", "A2", "B", "E"])
-    }
-
-    @Test func itemsDatesAndPDFs() {
-        let library = Library(papers: [paper("P1", "Old", date: "2019"), paper("P2", "Newer", date: "2024-06"),
-                                       paper("P3", "Newest", date: "2024-07-02", pdf: true)], folders: [])
-        #expect(Library.year("2024-07-02") == 2024 && Library.year("Spring 2021") == 2021)
-        #expect(library.items.map(\.id) == ["P3", "P2", "P1"] && library.items.first?.pdfPath != nil)
-        #expect(library.items.first { $0.id == "P1" }?.yearText == "2019")
+        #expect(library.items(in: .folder("A11")).map(\.id) == ["P2"] && library.rows(expanded: ["A"]).map(\.key) == ["A", "A1", "A2", "B", "E"])
+        #expect(library.items.map(\.id) == ["P3", "P2", "P1", "P5"] && library.items.first?.pdfPath != nil)
+        #expect(library.items.first { $0.id == "P1" }?.yearText == "2019" && Library.year("Spring 2021") == 2021)
     }
 
     @Test func namingStamps() {

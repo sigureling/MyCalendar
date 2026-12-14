@@ -45,8 +45,7 @@ final class BookStage: NSView {
         let key = "\(sheet.page)-\(hingeLeft)-\(Int(sheet.rect.width))x\(Int(sheet.rect.height))@\(Int(scale))" as NSString
         if let image = cache.object(forKey: key) { return image }
         let image = PageArt.image(page, size: sheet.rect.size, scale: scale, tint: theme.paperTint, shade: theme.shadow, hingeLeft: hingeLeft)
-        let cost = max(1, Int(sheet.rect.width * scale) * Int(sheet.rect.height * scale) * 4)
-        cache.setObject(image, forKey: key, cost: cost)
+        cache.setObject(image, forKey: key, cost: max(1, Int(sheet.rect.width * scale) * Int(sheet.rect.height * scale) * 4))
         return image
     }
 
@@ -88,13 +87,9 @@ final class BookStage: NSView {
         guard let spread = visible.map(\.rect).reduce(nil, { $0?.union($1) ?? $1 }) else { return }
         let left = (1 + 6 * progress).rounded(), right = (1 + 6 * (1 - progress)).rounded()
         let block = NSRect(x: spread.minX - left, y: spread.minY, width: spread.width + left + right, height: spread.height)
-        let coverRim = block.insetBy(dx: -3.5, dy: -2.5)
-        let rimRadius: CGFloat = theme.brutal ? 0 : 4
-        let coverPath = NSBezierPath(roundedRect: coverRim, xRadius: rimRadius, yRadius: rimRadius)
-        let coverShadowColor = theme.shadow.withAlphaComponent(theme.brutal ? 0.45 : 0.24)
-        let coverShadowBlur: CGFloat = theme.brutal ? 0 : 24
-        let coverShadowOffset = theme.brutal ? NSSize(width: 5, height: -5) : NSSize(width: 0, height: -5)
-        withShadow(coverShadowColor, blur: coverShadowBlur, offset: coverShadowOffset) {
+        let coverPath = NSBezierPath(roundedRect: block.insetBy(dx: -3.5, dy: -2.5), xRadius: theme.brutal ? 0 : 4, yRadius: theme.brutal ? 0 : 4)
+        withShadow(theme.shadow.withAlphaComponent(theme.brutal ? 0.45 : 0.24), blur: theme.brutal ? 0 : 24,
+                   offset: theme.brutal ? NSSize(width: 5, height: -5) : NSSize(width: 0, height: -5)) {
             NSColor(theme.shelfEdge).setFill()
             coverPath.fill()
         }
@@ -104,8 +99,7 @@ final class BookStage: NSView {
             coverPath.stroke()
         }
         let spine = twoUp ? (bounds.width / 2).rounded() : spread.minX
-        let ribbonX = min(spine + 26, spread.maxX - 35)
-        drawRibbon(x: max(spread.minX + 12, ribbonX), bottom: spread.minY)
+        drawRibbon(x: max(spread.minX + 12, min(spine + 26, spread.maxX - 35)), bottom: spread.minY)
         withShadow(theme.shadow.withAlphaComponent(theme.brutal ? 0.24 : 0.18), blur: theme.brutal ? 0 : 3, offset: NSSize(width: 0, height: -1)) {
             theme.pageEdge.setFill()
             block.fill()
@@ -118,13 +112,8 @@ final class BookStage: NSView {
         for sheet in visible { image(sheet)?.draw(in: sheet.rect) }
         if twoUp, visible.count > 1 {
             let fold = NSRect(x: spine - 16, y: spread.minY, width: 32, height: spread.height)
-            NSGradient(colors: [
-                .clear,
-                theme.shadow.withAlphaComponent(0.11),
-                .white.withAlphaComponent(0.12),
-                theme.shadow.withAlphaComponent(0.08),
-                .clear,
-            ], atLocations: [0, 0.46, 0.50, 0.54, 1], colorSpace: .sRGB)?.draw(in: fold, angle: 0)
+            NSGradient(colors: [.clear, theme.shadow.withAlphaComponent(0.11), .white.withAlphaComponent(0.12), theme.shadow.withAlphaComponent(0.08), .clear],
+                       atLocations: [0, 0.46, 0.50, 0.54, 1], colorSpace: .sRGB)?.draw(in: fold, angle: 0)
             theme.shadow.withAlphaComponent(theme.brutal ? 0.28 : 0.16).setFill()
             NSRect(x: spine - 0.5, y: spread.minY, width: 1, height: spread.height).fill()
         }

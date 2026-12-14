@@ -57,9 +57,8 @@ struct DayBlock<Content: View>: View {
         .onHover { hovered = $0 }
         .animation(.easeOut(duration: 0.14), value: hovered)
         .animation(.easeOut(duration: 0.14), value: targeted)
-        .dropDestination(for: String.self) { items, _ in
-            items.first.map { model.drop($0, onDay: day, in: trip.id) } ?? false
-        } isTargeted: { targeted = $0 }
+        .dropDestination(for: String.self) { items, _ in items.first.map { model.drop($0, onDay: day, in: trip.id) } ?? false }
+            isTargeted: { targeted = $0 }
     }
 
     private var bedIcon: some View {

@@ -170,7 +170,7 @@ private struct FocusPlayButton: View {
                 .foregroundStyle(running ? theme.onAccent : theme.accent)
                 .frame(width: size, height: size)
                 .background(Circle().fill(running ? theme.accent : (hovered ? theme.hover : theme.todayFill)))
-                .overlay(Circle().strokeBorder(running ? Color.clear : theme.todayBorder.opacity(hovered ? 0.85 : 0.45), lineWidth: hovered ? 0.8 : 0.5))
+                .overlay(Circle().strokeBorder(running ? Color.clear : theme.accent.opacity(hovered ? 0.85 : 0.45), lineWidth: hovered ? 0.8 : 0.5))
                 .scaleEffect(hovered ? 1.06 : 1)
         }
         .buttonStyle(.plain)

@@ -22,20 +22,33 @@ import Testing
         #expect(missing.outcome == .firstRun && missing.needsSave)
     }
 
-    @Test func unreadableFileIsPreserved() throws {
+    @Test func badFileKeepsOriginalAndQuarantines() throws {
         let root = makeTempRoot()
         defer { cleanupTempRoot(root) }
         let file = DataFile(root: root)
         try FileManager.default.createDirectory(at: file.fileURL, withIntermediateDirectories: true)
         let result = file.load()
         #expect(result.outcome == .unreadable && !result.needsSave)
-
         let store = DataStore(root: root)
         store.refreshToday()
         store.setWindowSize(CGSize(width: 800, height: 600))
         #expect(store.flush())
         #expect(try FileManager.default.contentsOfDirectory(atPath: file.fileURL.path).isEmpty,
                 "读不出来的文件不能被空数据覆盖")
+
+        let corruptRoot = makeTempRoot()
+        defer { cleanupTempRoot(corruptRoot) }
+        let broken = "{ half written"
+        let first = DataStore(root: corruptRoot)
+        try Data(broken.utf8).write(to: first.saver.fileURL)
+        let second = DataStore(root: corruptRoot)
+        #expect(second.data.days.isEmpty)
+        second.refreshToday()
+        #expect(second.flush())
+        #expect(String(data: try Data(contentsOf: second.saver.fileURL), encoding: .utf8) == broken)
+        let quarantined = try FileManager.default.contentsOfDirectory(atPath: second.saver.file.backupFolderURL.path)
+            .filter { $0.hasPrefix("corrupt-") }
+        #expect(quarantined.count == 1)
     }
 
     @Test func readOnlyNeverQuarantinesOrCreates() throws {
@@ -127,7 +140,7 @@ import Testing
         }
     }
 
-    @Test func habitToggleLivesInHistory() {
+    @Test func habitEditingAndHistory() {
         withStore { store in
             for name in "跑步\n读书".split(separator: "\n") { store.addTask(.daily, text: String(name), edit: false) }
             let run = store.data.daily[0].id
@@ -155,16 +168,10 @@ import Testing
             #expect(rows().map(\.text) == ["读书"] && store.data.dailyHistory.isEmpty)
             store.undo()
             #expect(store.data.dailyHistory[store.todayKey] == [run.uuidString], "撤销连同打点恢复")
-        }
-    }
 
-    @Test func habitRequirementEdits() {
-        withStore { store in
-            store.addTask(.daily, text: "跑步", edit: false)
-            let run = store.data.daily[0].id
             store.beginEditing(.daily, field: .requirement(run))
             store.commit(.daily, text: "每周三次", field: .requirement(run))
-            #expect(store.data.daily.first?.requirement == "每周三次" && store.data.daily.first?.text == "跑步")
+            #expect(store.data.daily.first?.requirement == "每周三次" && store.data.daily.first?.text == "再改一次")
             store.saver.saveNow()
             #expect(DataStore(root: store.saver.file.root).data.daily.first?.requirement == "每周三次")
             store.beginEditing(.daily, field: .requirement(run))
@@ -194,30 +201,13 @@ import Testing
                 "当天快照先落盘再复制，内容与内存一致")
     }
 
-    @Test func corruptWithoutSnapshotKeepsOriginalBytes() throws {
-        let root = makeTempRoot()
-        defer { cleanupTempRoot(root) }
-        let store = DataStore(root: root)
-        let broken = "{ half written"
-        try Data(broken.utf8).write(to: store.saver.fileURL)
-        let second = DataStore(root: root)
-        #expect(second.data.days.isEmpty)
-        second.refreshToday()
-        #expect(second.flush())
-        #expect(String(data: try Data(contentsOf: second.saver.fileURL), encoding: .utf8) == broken)
-        let quarantined = try FileManager.default.contentsOfDirectory(atPath: second.saver.file.backupFolderURL.path)
-            .filter { $0.hasPrefix("corrupt-") }
-        #expect(quarantined.count == 1)
-    }
-
     @Test func draftSurvivesWithoutCommit() {
         withStore { store in
             store.beginEditing(.backlog)
             store.draft(.backlog, text: "写到一半的任务")
             #expect(!store.canUndo)
             store.saver.saveNow()
-            let reloaded = DataStore(root: store.saver.file.root)
-            #expect(reloaded.data.backlog.map(\.text) == ["写到一半的任务"])
+            #expect(DataStore(root: store.saver.file.root).data.backlog.map(\.text) == ["写到一半的任务"])
         }
     }
 
@@ -314,7 +304,7 @@ final class PipelineHost {
 }
 
 @Suite @MainActor struct SavePipelineTests {
-    @Test func burstsQueueOnceAndUnchangedRevisionSkipsTheDisk() async throws {
+    @Test func saveSoonCoalescesBurstsAndSkipsUnchangedRevision() async throws {
         let host = PipelineHost()
         var pending: [DispatchWorkItem] = []
         host.enqueueSave = { pending.append($0) }
@@ -330,14 +320,12 @@ final class PipelineHost {
         #expect(host.pipeline.saveNow())
         let after = try FileManager.default.attributesOfItem(atPath: host.pipeline.fileURL.path)[.modificationDate]
         #expect(modified as? Date == after as? Date, "版本未变不碰磁盘")
-    }
 
-    @Test func saveSoonMergesAndLands() async {
-        let host = PipelineHost()
-        host.enqueueSave = { $0.perform() }
         host.data.backlog = [TaskItem(text: "立即")]
         host.pipeline.saveSoon()
         host.pipeline.saveSoon()
+        #expect(pending.count == 2, "合并连续保存")
+        pending[1].perform()
         #expect(await waitUntil { host.disk() == host.data })
         #expect(host.pipeline.failure == nil)
     }

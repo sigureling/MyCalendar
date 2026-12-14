@@ -40,9 +40,14 @@ public struct PDFReaderView: View {
                 .overlay(alignment: .top) { topBar.reveal(chrome, from: -6) }
                 .overlay(alignment: .bottom) { statusLine.reveal(showFooter, from: 6) }
                 .onContinuousHover { phase in
-                    guard case .active(let point) = phase else { hovering = false; footer = false; return }
-                    hovering = point.y < 64
-                    footer = point.y > geo.size.height - 64
+                    guard case .active(let point) = phase else {
+                        if hovering || footer { hovering = false; footer = false }
+                        return
+                    }
+                    let nextHovering = point.y < 64
+                    let nextFooter = point.y > geo.size.height - 64
+                    if nextHovering != hovering { hovering = nextHovering }
+                    if nextFooter != footer { footer = nextFooter }
                 }
         }
         .ignoresSafeArea().onChange(of: chrome) { reading.host.showChrome(chrome) }
@@ -158,7 +163,8 @@ private struct TOCList: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2) {
-                        ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
+                        ForEach(entries.indices, id: \.self) { index in
+                            let entry = entries[index]
                             let isCurrent = index == active
                             Button { select(entry) } label: {
                                 HStack(spacing: 8) {

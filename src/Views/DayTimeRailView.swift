@@ -6,6 +6,15 @@ private enum RailDragMode: Equatable {
     case resize(DayTimeRail.ResizeEdge)
 }
 
+private struct RailHoverKey: Equatable {
+    let column, start, end: Int
+    let blocked: Bool
+}
+
+private final class RailHover {
+    var column = -1, y: CGFloat = 0
+}
+
 struct DayTimeRailView: View {
     @Environment(\.theme) private var theme
     @EnvironmentObject var store: DataStore
@@ -15,7 +24,8 @@ struct DayTimeRailView: View {
     let sunset: Int?
 
     @State private var picking: (column: Int, y0: CGFloat, y1: CGFloat)?
-    @State private var hoveringSlot: (column: Int, y: CGFloat)?
+    @State private var hover = RailHover()
+    @State private var hoverKey: RailHoverKey?
     @State private var blockDrag: BlockDrag?
 
     private static let labelWidth: CGFloat = 40
@@ -190,8 +200,15 @@ extension DayTimeRailView {
                 Color.clear.contentShape(Rectangle())
                     .onContinuousHover { phase in
                         switch phase {
-                        case .active(let pt): hoveringSlot = (column, pt.y)
-                        case .ended: if hoveringSlot?.column == column { hoveringSlot = nil }
+                        case .active(let pt):
+                            hover.column = column; hover.y = pt.y
+                            let span = DayTimeRail.quickSpan(column: column, y: pt.y, height: height)
+                            let key = RailHoverKey(column: column, start: span.start, end: span.end,
+                                                   blocked: overlapsExisting(y: pt.y, blocks: blocks, height: height))
+                            if hoverKey != key { hoverKey = key }
+                        case .ended:
+                            guard hover.column == column else { return }
+                            hover.column = -1; hoverKey = nil
                         }
                     }
                     .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { tap in
@@ -208,9 +225,9 @@ extension DayTimeRailView {
                         store.planTime(start: span.start, end: span.end, day: dayKey)
                     })
 
-                if picking == nil, blockDrag == nil, let h = hoveringSlot, h.column == column,
-                   !overlapsExisting(y: h.y, blocks: blocks, height: height) {
-                    ghost(DayTimeRail.quickSpan(column: column, y: h.y, height: height), width: geo.size.width, height: height,
+                if picking == nil, blockDrag == nil, hover.column == column,
+                   !overlapsExisting(y: hover.y, blocks: blocks, height: height) {
+                    ghost(DayTimeRail.quickSpan(column: column, y: hover.y, height: height), width: geo.size.width, height: height,
                           active: false)
                 }
 

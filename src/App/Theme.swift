@@ -11,7 +11,6 @@ struct Theme: Equatable, Sendable {
     }
 
     let style: VisualStyle
-    let isDark: Bool
     let card: LinearGradient
     let tile: Color
     let outMonthTile: Color
@@ -38,7 +37,6 @@ struct Theme: Equatable, Sendable {
     let divider: Color
     let restTint: Color
     let todayFill: Color
-    let todayBorder: Color
     let hover: Color
     let controlFill: Color
     let text: Color
@@ -46,10 +44,8 @@ struct Theme: Equatable, Sendable {
     let labelText: Color
     let doneText: Color
     let timeText: Color
-    let timeTagFill: Color
     let faint: Color
     let weekend: Color
-    let missed: Color
     let done: Color
     let accent: Color
     let onAccent: Color
@@ -62,7 +58,6 @@ struct Theme: Equatable, Sendable {
     let fogBand: Color
     let rainDrop: Color
     let snowFlake: Color
-    let bolt: Color
     let blush: Color
     let sunrise: SunTone
     let sunset: SunTone
@@ -82,12 +77,9 @@ struct Theme: Equatable, Sendable {
     let cozySill: Color
     let cozyMoon: Color
     let cozyDay: Gradient
-    let cozySun: Color
     let cozyRain: Color
-    let cozyMug: Color
     let cozySteam: Color
     let cozyPot: Color
-    let cozyLeaf: Color
     let cozyShadow: Color
 
     let titleDesign: Font.Design
@@ -116,10 +108,7 @@ struct Theme: Equatable, Sendable {
     static let brutal = makeBrutal()
 
     static func style(_ style: VisualStyle?) -> Theme {
-        switch style ?? .standard {
-        case .film: film
-        case .brutal: brutal
-        }
+        style == .brutal ? brutal : film
     }
 
     static let titleSize: CGFloat = 21

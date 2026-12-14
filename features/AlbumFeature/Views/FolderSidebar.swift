@@ -32,71 +32,44 @@ struct FolderSidebar: View {
             }
             .listStyle(.sidebar).scrollContentBackground(.hidden)
         }
-        .background {
-            FilmBackdrop(sidebar: true)
-        }
-        .overlay(alignment: .trailing) {
-            Rectangle().fill(AlbumTheme.hairline).frame(width: 0.5).ignoresSafeArea()
-        }
+        .background { FilmBackdrop(sidebar: true) }
+        .overlay(alignment: .trailing) { Rectangle().fill(AlbumTheme.hairline).frame(width: 0.5).ignoresSafeArea() }
     }
 
     private var masthead: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 7) {
-                Circle()
-                    .fill(AlbumTheme.accent)
-                    .frame(width: 6, height: 6)
-                    .shadow(color: AlbumTheme.accent.opacity(0.85), radius: 5)
-                Text("DARKROOM")
-                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                    .tracking(2.6)
-                    .foregroundStyle(AlbumTheme.ink)
+                Circle().fill(AlbumTheme.accent).frame(width: 6, height: 6).shadow(color: AlbumTheme.accent.opacity(0.85), radius: 5)
+                Text("DARKROOM").font(.system(size: 11, weight: .semibold, design: .monospaced)).tracking(2.6).foregroundStyle(AlbumTheme.ink)
                 Spacer(minLength: 0)
-                Text("暗房")
-                    .font(.system(size: 11, weight: .regular, design: .serif))
-                    .foregroundStyle(AlbumTheme.brass.opacity(0.85))
+                Text("暗房").font(.system(size: 11, weight: .regular, design: .serif)).foregroundStyle(AlbumTheme.brass.opacity(0.85))
             }
-            Rectangle()
-                .fill(LinearGradient(colors: [AlbumTheme.brass.opacity(0.45), AlbumTheme.hairline, .clear],
-                                     startPoint: .leading, endPoint: .trailing))
+            Rectangle().fill(LinearGradient(colors: [AlbumTheme.brass.opacity(0.45), AlbumTheme.hairline, .clear],
+                                            startPoint: .leading, endPoint: .trailing))
                 .frame(height: 0.75)
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 38)
-        .padding(.bottom, 10)
+        .padding(.horizontal, 16).padding(.top, 38).padding(.bottom, 10)
     }
 
     private func heading(index: String, title: String) -> some View {
         HStack(spacing: 6) {
-            Text(index)
-                .font(AlbumTheme.eyebrow)
-                .foregroundStyle(AlbumTheme.brass.opacity(0.75))
-            Text(title)
-                .font(.system(size: 11.5, weight: .semibold))
-                .tracking(0.8)
-                .foregroundStyle(AlbumTheme.muted)
+            Text(index).font(AlbumTheme.eyebrow).foregroundStyle(AlbumTheme.brass.opacity(0.75))
+            Text(title).font(.system(size: 11.5, weight: .semibold)).tracking(0.8).foregroundStyle(AlbumTheme.muted)
         }
         .textCase(nil)
-        .padding(.top, 8)
-        .padding(.bottom, 2)
+        .padding(.top, 8).padding(.bottom, 2)
     }
 
     private func row(_ folder: AlbumFolder, symbol: String) -> some View {
         let isDrop = dropTarget == folder.url
         let active = model.folder == folder.url
         return HStack(spacing: 9) {
-            Image(systemName: symbol)
-                .font(AlbumTheme.rowIcon)
-                .foregroundStyle(active ? AlbumTheme.accent : AlbumTheme.brass.opacity(0.72))
-                .frame(width: 16)
-            Text(folder.name)
-                .font(AlbumTheme.row.weight(active ? .medium : .regular))
-                .foregroundStyle(active ? AlbumTheme.ink : AlbumTheme.ink.opacity(0.82))
-                .lineLimit(1)
+            Image(systemName: symbol).font(AlbumTheme.rowIcon)
+                .foregroundStyle(active ? AlbumTheme.accent : AlbumTheme.brass.opacity(0.72)).frame(width: 16)
+            Text(folder.name).font(AlbumTheme.row.weight(active ? .medium : .regular))
+                .foregroundStyle(active ? AlbumTheme.ink : AlbumTheme.ink.opacity(0.82)).lineLimit(1)
             Spacer(minLength: 0)
-            if active {
-                Circle().fill(AlbumTheme.accent).frame(width: 4, height: 4)
-            }
+            if active { Circle().fill(AlbumTheme.accent).frame(width: 4, height: 4) }
         }
         .padding(.vertical, 4)
         .tag(folder.url)
@@ -129,8 +102,7 @@ private struct SidebarAddButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "plus")
-                .font(.system(size: 10, weight: .semibold))
+            Image(systemName: "plus").font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(hovered ? AlbumTheme.ink : AlbumTheme.muted)
                 .frame(width: 18, height: 18)
                 .background(hovered ? AlbumTheme.elevated : Color.clear, in: Circle())

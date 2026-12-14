@@ -10,13 +10,10 @@ enum Festivals {
         }
     }
 
-    private static let fixed: [String?] = {
-        var table = [String?](repeating: nil, count: 13 * 32)
-        func set(_ month: Int, _ day: Int, _ name: String) { table[month * 32 + day] = name }
-        set(1, 1, "元旦"); set(2, 14, "情人节"); set(3, 8, "妇女节"); set(3, 12, "植树节")
-        set(4, 1, "愚人节"); set(5, 1, "劳动节"); set(5, 4, "青年节"); set(6, 1, "儿童节")
-        set(7, 1, "建党节"); set(8, 1, "建军节"); set(9, 10, "教师节"); set(10, 1, "国庆节")
-        set(10, 31, "万圣夜"); set(12, 24, "平安夜"); set(12, 25, "圣诞节")
-        return table
-    }()
+    private static let fixed: [Int: String] = [
+        1 * 32 + 1: "元旦", 2 * 32 + 14: "情人节", 3 * 32 + 8: "妇女节", 3 * 32 + 12: "植树节",
+        4 * 32 + 1: "愚人节", 5 * 32 + 1: "劳动节", 5 * 32 + 4: "青年节", 6 * 32 + 1: "儿童节",
+        7 * 32 + 1: "建党节", 8 * 32 + 1: "建军节", 9 * 32 + 10: "教师节", 10 * 32 + 1: "国庆节",
+        10 * 32 + 31: "万圣夜", 12 * 32 + 24: "平安夜", 12 * 32 + 25: "圣诞节",
+    ]
 }

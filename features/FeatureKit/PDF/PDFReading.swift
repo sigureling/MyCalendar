@@ -71,8 +71,8 @@ final class ImmersiveHost: NSView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         clearObservers()
-        showChrome(false)
         guard let window else { return }
+        showChrome(false)
         observers = [
             NotificationCenter.default.addObserver(forName: NSWindow.willEnterFullScreenNotification, object: window, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.onFullScreen(true) }

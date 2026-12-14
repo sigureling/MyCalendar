@@ -28,14 +28,15 @@ final class LibraryDB {
     }
 
     func snapshot() throws -> JSONValue {
-        let papers = try db.query("SELECT * FROM papers").map { row -> JSONValue in
+        let decoder = JSONDecoder()
+        let papers = try db.query("SELECT id, folder, title, authors, date, arxiv, pdf, rank FROM papers").map { row -> JSONValue in
             var paper = row
-            paper["authors"] = (try? JSONValue(parsing: row["authors"].string)) ?? .array([])
+            paper["authors"] = .strings((try? decoder.decode([String].self, from: Data(row["authors"].string.utf8))) ?? [])
             let pdf = row["pdf"].string
             paper["pdf_path"] = pdf.isEmpty ? .null : .string(root.appendingPathComponent(pdf).path)
             return paper
         }
-        return ["papers": .array(papers), "folders": .array(try db.query("SELECT * FROM folders"))]
+        return ["papers": .array(papers), "folders": .array(try db.query("SELECT id, parent, name FROM folders"))]
     }
 
     func transaction<T>(_ body: (LibraryTx) throws -> T) throws -> T {
@@ -94,11 +95,12 @@ final class LibraryTx {
     }
 
     func subtree(_ root: String) throws -> Set<String> {
-        let folders = try folders()
+        var children: [String: [String]] = [:]
+        for row in try folders() { children[row["parent"].string, default: []].append(row["id"].string) }
         var result: Set<String> = [], queue = [root]
         while let next = queue.popLast() {
             guard result.insert(next).inserted else { continue }
-            queue += folders.filter { $0["parent"].string == next }.map { $0["id"].string }
+            queue += children[next] ?? []
         }
         return result
     }

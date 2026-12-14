@@ -23,24 +23,20 @@ enum WindowLayout {
     static func resized(_ frame: CGRect, grabbing edge: Edge, by delta: CGPoint, in visible: CGRect) -> CGRect {
         var minX = frame.minX
         var minY = frame.minY
+        let minW = min(minSize.width, visible.width - marginRight)
+        let minH = min(minSize.height, visible.height - marginTop - marginBottom)
         if edge == .left || edge == .bottomLeft {
-            minX = min(max(frame.minX + delta.x, visible.minX), frame.maxX - minimumWidth(in: visible))
+            minX = min(max(frame.minX + delta.x, visible.minX), frame.maxX - minW)
         }
         if edge == .bottom || edge == .bottomLeft {
-            minY = min(max(frame.minY + delta.y, visible.minY + marginBottom), frame.maxY - minimumHeight(in: visible))
+            minY = min(max(frame.minY + delta.y, visible.minY + marginBottom), frame.maxY - minH)
         }
         return CGRect(x: minX, y: minY, width: frame.maxX - minX, height: frame.maxY - minY)
     }
 
     static func clamped(_ size: CGSize, in visible: CGRect) -> CGSize {
         let maxWidth = visible.width - marginRight, maxHeight = visible.height - marginTop - marginBottom
-        return CGSize(width: min(max(size.width, minimumWidth(in: visible)), maxWidth),
-                      height: min(max(size.height, minimumHeight(in: visible)), maxHeight))
-    }
-
-    static func minimumWidth(in visible: CGRect) -> CGFloat { min(minSize.width, visible.width - marginRight) }
-
-    static func minimumHeight(in visible: CGRect) -> CGFloat {
-        min(minSize.height, visible.height - marginTop - marginBottom)
+        return CGSize(width: min(max(size.width, min(minSize.width, maxWidth)), maxWidth),
+                      height: min(max(size.height, min(minSize.height, maxHeight)), maxHeight))
     }
 }

@@ -6,12 +6,22 @@ import FeatureKit
 @Observable
 final class TravelStore {
     private(set) var places: [Place] = [] {
-        didSet { rebuildPlaceIndex() }
+        didSet { placesChanged() }
     }
-    private(set) var trips: [Trip] = []
+    private(set) var trips: [Trip] = [] {
+        didSet { tripsChanged() }
+    }
     var lastError: String?
 
     @ObservationIgnored private var placeIndex: [UUID: Place] = [:]
+    @ObservationIgnored private var placesReversed: [Place] = []
+    @ObservationIgnored private var tripIndex: [UUID: Int] = [:]
+    @ObservationIgnored private var tripsByPlaceCache: [UUID: [Trip]] = [:]
+    @ObservationIgnored private var usedPlaceIDs: Set<UUID> = []
+    @ObservationIgnored private var sortedTrips: [Trip] = []
+    @ObservationIgnored private var itineraryCache: [UUID: [(index: Int, stop: Stop, place: Place)]] = [:]
+    @ObservationIgnored private var segmentsCache: [UUID: [RouteSegment]] = [:]
+    @ObservationIgnored private var statsCache: [UUID: TripStats] = [:]
     @ObservationIgnored private let fileURL: URL?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private let saveDelay: Duration
@@ -32,31 +42,40 @@ final class TravelStore {
         saveDelay = .zero
         places = previewData.places
         trips = previewData.trips
-        rebuildPlaceIndex()
+        placesChanged()
+        tripsChanged()
     }
 
-    nonisolated static func readData(at url: URL) throws -> AppData {
-        try decoder.decode(AppData.self, from: Data(contentsOf: url))
-    }
+    nonisolated static func readData(at url: URL) throws -> AppData { try decoder.decode(AppData.self, from: Data(contentsOf: url)) }
 
     nonisolated static func fileURL(root: URL) -> URL { root.appendingPathComponent("modules/Travel/data.json") }
 
-    private func rebuildPlaceIndex() {
+    private func placesChanged() {
         placeIndex = Dictionary(places.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        placesReversed = Array(places.reversed())
+        itineraryCache = [:]; segmentsCache = [:]; statsCache = [:]
     }
 
-    var placesByID: [UUID: Place] {
-        _ = places
-        return placeIndex
+    private func tripsChanged() {
+        tripIndex = Dictionary(trips.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
+        tripsByPlaceCache = Self.tripsByPlace(in: trips)
+        usedPlaceIDs = Set(tripsByPlaceCache.keys)
+        sortedTrips = trips.enumerated().sorted { a, b in
+            let x = a.element.startDate ?? .distantFuture, y = b.element.startDate ?? .distantFuture
+            return x != y ? x > y : a.offset > b.offset
+        }.map(\.element)
+        itineraryCache = [:]; segmentsCache = [:]; statsCache = [:]
     }
+
+    var placesByID: [UUID: Place] { _ = places; return placeIndex }
 
     func place(_ id: UUID) -> Place? { placesByID[id] }
 
-    func trip(_ id: UUID) -> Trip? { trips.first { $0.id == id } }
+    func trip(_ id: UUID) -> Trip? { _ = trips; return tripIndex[id].map { trips[$0] } }
 
-    var allPlaces: [Place] { Array(places.reversed()) }
+    var allPlaces: [Place] { _ = places; return placesReversed }
 
-    var placeIDsInTrips: Set<UUID> { Set(trips.flatMap { $0.stops.map(\.placeID) }) }
+    var placeIDsInTrips: Set<UUID> { _ = trips; return usedPlaceIDs }
 
     nonisolated static func tripsByPlace(in trips: [Trip]) -> [UUID: [Trip]] {
         var result: [UUID: [Trip]] = [:]
@@ -68,25 +87,32 @@ final class TravelStore {
         return result
     }
 
-    var tripsByPlace: [UUID: [Trip]] { Self.tripsByPlace(in: trips) }
+    var tripsByPlace: [UUID: [Trip]] { _ = trips; return tripsByPlaceCache }
+
+    var tripsByDate: [Trip] { _ = trips; return sortedTrips }
 
     func stop(_ stopID: UUID, in tripID: UUID) -> Stop? {
         trip(tripID)?.stops.first { $0.id == stopID }
     }
 
     func itinerary(in tripID: UUID) -> [(index: Int, stop: Stop, place: Place)] {
+        _ = places; _ = trips
+        if let cached = itineraryCache[tripID] { return cached }
         guard let trip = trip(tripID) else { return [] }
-        let lookup = placesByID
-        return trip.stops.enumerated().compactMap { index, stop in
-            lookup[stop.placeID].map { (index, stop, $0) }
+        let items = trip.stops.enumerated().compactMap { index, stop in
+            placeIndex[stop.placeID].map { (index, stop, $0) }
         }
+        itineraryCache[tripID] = items
+        return items
     }
 
     func activeSegments(in tripID: UUID) -> [RouteSegment] {
+        _ = trips
+        if let cached = segmentsCache[tripID] { return cached }
         guard let trip = trip(tripID), trip.stops.count > 1 else { return [] }
-        return zip(trip.stops, trip.stops.dropFirst()).map { from, to in
-            Self.resolveSegment(in: trip, from: from.id, to: to.id)
-        }
+        let items = zip(trip.stops, trip.stops.dropFirst()).map { Self.resolveSegment(in: trip, from: $0.id, to: $1.id) }
+        segmentsCache[tripID] = items
+        return items
     }
 
     func segment(for key: SegmentKey) -> RouteSegment? {
@@ -122,12 +148,14 @@ final class TravelStore {
     }
 
     func deletePlace(_ placeID: UUID) {
-        for index in trips.indices {
-            let removed = Set(trips[index].stops.filter { $0.placeID == placeID }.map(\.id))
+        var updated = trips
+        for index in updated.indices {
+            let removed = Set(updated[index].stops.filter { $0.placeID == placeID }.map(\.id))
             guard !removed.isEmpty else { continue }
-            trips[index].stops.removeAll { removed.contains($0.id) }
-            trips[index].segments.removeAll { removed.contains($0.fromStopID) || removed.contains($0.toStopID) }
+            updated[index].stops.removeAll { $0.placeID == placeID }
+            updated[index].segments.removeAll { removed.contains($0.fromStopID) || removed.contains($0.toStopID) }
         }
+        if updated != trips { trips = updated }
         places.removeAll { $0.id == placeID }
         didChange()
     }
@@ -135,13 +163,12 @@ final class TravelStore {
     @discardableResult
     func createTrip(name: String = "新的旅行", placeIDs: [UUID] = []) -> Trip {
         let trip = Trip(name: name, stops: placeIDs.filter { place($0) != nil }.map { Stop(placeID: $0) })
-        trips.append(trip)
-        didChange()
+        trips.append(trip); didChange()
         return trip
     }
 
     func updateTrip(_ trip: Trip) {
-        guard let index = trips.firstIndex(where: { $0.id == trip.id }), trips[index] != trip else { return }
+        guard let index = tripIndex[trip.id], trips[index] != trip else { return }
         trips[index] = trip
         didChange()
     }
@@ -213,9 +240,55 @@ final class TravelStore {
 
     var snapshot: AppData { AppData(places: places, trips: trips) }
 
+    func stats(for tripID: UUID) -> TripStats? {
+        _ = places
+        _ = trips
+        if let cached = statsCache[tripID] { return cached }
+        guard let trip = trip(tripID) else { return nil }
+        let items = itinerary(in: tripID)
+        let placeByStop = Dictionary(items.map { ($0.stop.id, $0.place) }, uniquingKeysWith: { first, _ in first })
+        let segments = activeSegments(in: tripID)
+        let totalKm = segments.reduce(0.0) { sum, segment in
+            guard let a = placeByStop[segment.fromStopID], let b = placeByStop[segment.toStopID] else { return sum }
+            return sum + Geo.distanceKm(a, b)
+        }
+        var countries: [String] = []
+        for item in items {
+            if let code = item.place.countryCode, !countries.contains(code) { countries.append(code) }
+        }
+        var modes: [TransportMode?: Int] = [:]
+        for segment in segments { modes[segment.mode, default: 0] += 1 }
+        let nights = max(trip.spanNights ?? 0, trip.plannedNights)
+        let lodged = trip.lodging.keys.filter { $0 >= 0 && $0 < nights }.count
+        let result = TripStats(stopCount: trip.stops.count, plannedNights: trip.plannedNights, spanNights: trip.spanNights,
+                               totalKm: totalKm, countries: countries, modeCounts: modes, lodgedNights: lodged)
+        statsCache[tripID] = result
+        return result
+    }
+
+    @discardableResult
+    func adjustNights(of stopID: UUID, by delta: Int, in tripID: UUID) -> Bool {
+        guard var stop = stop(stopID, in: tripID) else { return false }
+        let nights = min(Stop.maxNights, max(0, stop.nights + delta))
+        guard nights != stop.nights else { return false }
+        stop.nights = nights
+        updateStop(stop, in: tripID)
+        return true
+    }
+
+    @discardableResult
+    func fitEndDateToPlan(_ tripID: UUID) -> Bool {
+        guard var trip = trip(tripID), let start = trip.startDate,
+              let end = Calendar.current.date(byAdding: .day, value: trip.plannedNights, to: start),
+              trip.endDate != end else { return false }
+        trip.endDate = end
+        updateTrip(trip)
+        return true
+    }
+
     @discardableResult
     private func edit(_ tripID: UUID, _ change: (inout Trip) -> Bool) -> Bool {
-        guard let index = trips.firstIndex(where: { $0.id == tripID }), change(&trips[index]) else { return false }
+        guard let index = tripIndex[tripID], change(&trips[index]) else { return false }
         didChange()
         return true
     }
@@ -224,8 +297,7 @@ final class TravelStore {
         guard let fileURL, FileManager.default.fileExists(atPath: fileURL.path) else { return }
         do {
             let decoded = try Self.readData(at: fileURL)
-            places = decoded.places
-            trips = decoded.trips
+            places = decoded.places; trips = decoded.trips
             fileStamp = Self.modificationDate(of: fileURL)
             log?("已加载数据：地点=\(places.count) 旅行=\(trips.count)")
         } catch {
@@ -256,10 +328,8 @@ final class TravelStore {
             fileStamp = stamp
             return false
         }
-        saveTask?.cancel()
-        saveTask = nil
-        hasUnsavedChanges = false
-        fileStamp = stamp
+        saveTask?.cancel(); saveTask = nil
+        hasUnsavedChanges = false; fileStamp = stamp
         if places != decoded.places { places = decoded.places }
         if trips != decoded.trips { trips = decoded.trips }
         log?("检测到外部修改，已重新加载：地点=\(places.count) 旅行=\(trips.count)")

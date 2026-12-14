@@ -14,7 +14,7 @@ final class RecommendFeed: ObservableObject {
     struct RankKey: Equatable {
         let hotIDs: [String]
         let entryIDs: [String]
-        let items: [LibraryItem]
+        let itemIDs: [String]
         let folders: [String: LibraryFolder]
     }
 
@@ -39,7 +39,7 @@ final class RecommendFeed: ObservableObject {
     }
 
     func rankKey(_ library: Library) -> RankKey {
-        RankKey(hotIDs: hot.map(\.id), entryIDs: entries.map(\.id), items: library.items, folders: library.folders)
+        RankKey(hotIDs: hot.map(\.id), entryIDs: entries.map(\.id), itemIDs: library.items.map(\.id), folders: library.folders)
     }
 
     func rankIfNeeded(profile: LibraryProfile, library: Library) {

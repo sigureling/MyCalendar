@@ -39,11 +39,9 @@ struct Stop: Identifiable, Codable, Hashable, Sendable {
     static let maxNights = 90
 
     enum CodingKeys: String, CodingKey { case id, placeID, nights, notes }
+}
 
-    init(id: UUID = UUID(), placeID: UUID, nights: Int = 1, notes: String = "") {
-        self.id = id; self.placeID = placeID; self.nights = nights; self.notes = notes
-    }
-
+extension Stop {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
@@ -64,45 +62,28 @@ struct Stop: Identifiable, Codable, Hashable, Sendable {
 enum TransportMode: String, Codable, CaseIterable, Identifiable, Sendable {
     case train, flight, bus, car, walk, bike
 
+    private static let labels: [TransportMode: (title: String, symbol: String)] = [
+        .train: ("火车", "tram.fill"), .flight: ("飞机", "airplane"), .bus: ("大巴", "bus.fill"),
+        .car: ("自驾", "car.fill"), .walk: ("步行", "figure.walk"), .bike: ("骑行", "bicycle"),
+    ]
+
     var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .train: "火车"
-        case .flight: "飞机"
-        case .bus: "大巴"
-        case .car: "自驾"
-        case .walk: "步行"
-        case .bike: "骑行"
-        }
-    }
-
-    var symbolName: String {
-        switch self {
-        case .train: "tram.fill"
-        case .flight: "airplane"
-        case .bus: "bus.fill"
-        case .car: "car.fill"
-        case .walk: "figure.walk"
-        case .bike: "bicycle"
-        }
-    }
+    var title: String { Self.labels[self]!.title }
+    var symbolName: String { Self.labels[self]!.symbol }
 }
 
 struct RouteSegment: Identifiable, Codable, Hashable, Sendable {
     var fromStopID: UUID
     var toStopID: UUID
-    var mode: TransportMode?
+    var mode: TransportMode? = nil
     var notes = ""
 
     var id: String { "\(fromStopID)-\(toStopID)" }
 
     enum CodingKeys: String, CodingKey { case fromStopID, toStopID, mode, notes }
+}
 
-    init(fromStopID: UUID, toStopID: UUID, mode: TransportMode? = nil, notes: String = "") {
-        self.fromStopID = fromStopID; self.toStopID = toStopID; self.mode = mode; self.notes = notes
-    }
-
+extension RouteSegment {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         fromStopID = try c.decode(UUID.self, forKey: .fromStopID)
@@ -123,20 +104,16 @@ struct RouteSegment: Identifiable, Codable, Hashable, Sendable {
 struct Trip: Identifiable, Codable, Hashable, Sendable {
     var id = UUID()
     var name: String
-    var startDate: Date?
-    var endDate: Date?
+    var startDate: Date? = nil
+    var endDate: Date? = nil
     var stops: [Stop] = []
     var segments: [RouteSegment] = []
     var lodging: [Int: String] = [:]
 
     enum CodingKeys: String, CodingKey { case id, name, startDate, endDate, stops, segments, lodging }
+}
 
-    init(id: UUID = UUID(), name: String, startDate: Date? = nil, endDate: Date? = nil,
-         stops: [Stop] = [], segments: [RouteSegment] = [], lodging: [Int: String] = [:]) {
-        self.id = id; self.name = name; self.startDate = startDate; self.endDate = endDate
-        self.stops = stops; self.segments = segments; self.lodging = lodging
-    }
-
+extension Trip {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
@@ -187,9 +164,7 @@ extension Trip {
     mutating func setSegment(from: UUID, to: UUID, mode: TransportMode?, notes: String) -> Bool {
         let before = segments
         segments.removeAll { ($0.fromStopID == from && $0.toStopID == to) || ($0.fromStopID == to && $0.toStopID == from) }
-        if mode != nil || !notes.isEmpty {
-            segments.append(RouteSegment(fromStopID: from, toStopID: to, mode: mode, notes: notes))
-        }
+        if mode != nil || !notes.isEmpty { segments.append(RouteSegment(fromStopID: from, toStopID: to, mode: mode, notes: notes)) }
         return segments != before
     }
 
@@ -215,18 +190,15 @@ extension Trip {
         if let target, let index = items.firstIndex(where: { $0.0.id == target }) {
             items.insert((stop, items[index].1), at: index)
         } else {
-            let index = items.lastIndex { $0.1 <= day }.map { $0 + 1 } ?? 0
-            items.insert((stop, day), at: index)
+            items.insert((stop, day), at: items.lastIndex { $0.1 <= day }.map { $0 + 1 } ?? 0)
             end = max(end, day + 1)
         }
         items[0].1 = 0
-
         var result: [Stop] = []
         result.reserveCapacity(items.count)
         for (i, item) in items.enumerated() {
-            let next = i + 1 < items.count ? items[i + 1].1 : end
             var placed = item.0
-            placed.nights = next - item.1
+            placed.nights = (i + 1 < items.count ? items[i + 1].1 : end) - item.1
             guard (0...Stop.maxNights).contains(placed.nights) else { return false }
             result.append(placed)
         }
@@ -252,11 +224,9 @@ struct AppData: Codable, Equatable, Sendable {
     var trips: [Trip] = []
 
     enum CodingKeys: String, CodingKey { case places, trips }
+}
 
-    init(places: [Place] = [], trips: [Trip] = []) {
-        self.places = places; self.trips = trips
-    }
-
+extension AppData {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         places = try c.decodeIfPresent([Place].self, forKey: .places) ?? []

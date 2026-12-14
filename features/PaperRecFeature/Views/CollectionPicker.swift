@@ -21,6 +21,7 @@ struct CollectionPicker: View {
 
     var body: some View {
         let heading = heading
+        let excluded = excluded
         VStack(alignment: .leading, spacing: PaperStyle.s3) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(heading.title).font(theme.sheetTitleFont).foregroundStyle(theme.ink)
@@ -31,12 +32,12 @@ struct CollectionPicker: View {
                     if !recommendedFolders.isEmpty {
                         Text("推荐分类").font(theme.headingFont).foregroundStyle(theme.accent).padding(.horizontal, PaperStyle.s2).padding(.vertical, 4)
                         ForEach(recommendedFolders) { match in
-                            row(match.folderID, depth: 0, hint: match.matchedTerms.joined(separator: " · "), hoverKey: "rec:" + match.folderID)
+                            row(match.folderID, depth: 0, hint: match.matchedTerms.joined(separator: " · "), hoverKey: "rec:" + match.folderID, excluded: excluded)
                         }
                         Rectangle().fill(theme.line).frame(height: theme.borderWidth).padding(.vertical, 4)
                     }
-                    if case .moveCollection = request { row(Self.top, depth: 0, hoverKey: Self.top) }
-                    ForEach(library.treeOrder(), id: \.self) { key in row(key, depth: library.depth(key), hoverKey: key) }
+                    if case .moveCollection = request { row(Self.top, depth: 0, hoverKey: Self.top, excluded: excluded) }
+                    ForEach(library.treeOrder(), id: \.self) { key in row(key, depth: library.depth(key), hoverKey: key, excluded: excluded) }
                 }
                 .padding(PaperStyle.s1)
             }
@@ -57,15 +58,18 @@ struct CollectionPicker: View {
     }
 
     private func computeRecommendedFolders() -> [FolderMatch] {
-        let title = switch request {
-        case .importArxiv(_, let title, _): title
-        case .moveItems(let keys): keys.compactMap { key in library.items.first { $0.id == key }?.title }.joined(separator: " ")
-        case .moveCollection, .merge: ""
+        let title: String
+        switch request {
+        case .importArxiv(_, let value, _): title = value
+        case .moveItems(let keys):
+            let titles = Dictionary(library.items.map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first })
+            title = keys.compactMap { titles[$0] }.joined(separator: " ")
+        case .moveCollection, .merge: title = ""
         }
         return profile.suggestFolders(title: title, excluding: excluded, limit: 3)
     }
 
-    private func row(_ key: String, depth: Int, hint: String? = nil, hoverKey: String) -> some View {
+    private func row(_ key: String, depth: Int, hint: String? = nil, hoverKey: String, excluded: Set<String>) -> some View {
         let disabled = excluded.contains(key), picked = chosen == key
         let folder = library.folders[key]
         let corner = theme.smallRadius

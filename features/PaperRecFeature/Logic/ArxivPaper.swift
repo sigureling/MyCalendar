@@ -1,6 +1,6 @@
 import Foundation
 
-struct ArxivPaper: Equatable {
+struct ArxivPaper: Equatable, Hashable, Sendable {
     var id: String
     var title: String
     var authors: [String]
@@ -22,21 +22,23 @@ struct ArxivPaper: Equatable {
     }
 
     private static func parseEntry(_ entry: XMLElement) -> ArxivEntry? {
-        func text(_ name: String) -> String {
-            let node = (try? entry.nodes(forXPath: "*[local-name()='\(name)']"))?.first
-            return (node?.stringValue ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        var text: [String: String] = [:], authors: [String] = [], primary = "", category = ""
+        for case let child as XMLElement in entry.children ?? [] {
+            switch child.localName ?? "" {
+            case "author":
+                authors += (child.children ?? []).compactMap { $0 as? XMLElement }.filter { $0.localName == "name" }
+                    .compactMap { $0.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            case "primary_category":
+                if primary.isEmpty { primary = child.attribute(forName: "term")?.stringValue ?? "" }
+            case "category":
+                if category.isEmpty { category = child.attribute(forName: "term")?.stringValue ?? "" }
+            case let name:
+                if text[name] == nil { text[name] = (child.stringValue ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+            }
         }
-        func term(_ name: String) -> String {
-            ((try? entry.nodes(forXPath: "*[local-name()='\(name)']"))?.first as? XMLElement)?.attribute(forName: "term")?.stringValue ?? ""
-        }
-        let title = text("title")
-        guard let id = id(from: text("id")), !title.isEmpty else { return nil }
-        let authors = ((try? entry.nodes(forXPath: "*[local-name()='author']/*[local-name()='name']")) ?? [])
-            .compactMap { $0.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
-        let primary = term("primary_category")
-        let paper = ArxivPaper(id: id, title: title, authors: authors, abstract: text("summary"),
-                               published: String(text("published").prefix(10)))
-        return ArxivEntry(paper: paper, primaryCategory: primary.isEmpty ? term("category") : primary)
+        guard let id = id(from: text["id"] ?? ""), let title = text["title"], !title.isEmpty else { return nil }
+        let paper = ArxivPaper(id: id, title: title, authors: authors, abstract: text["summary"] ?? "", published: String((text["published"] ?? "").prefix(10)))
+        return ArxivEntry(paper: paper, primaryCategory: primary.isEmpty ? category : primary)
     }
 
     var url: String { "https://arxiv.org/abs/" + id }
@@ -48,11 +50,9 @@ struct ArxivPaper: Equatable {
     }
 }
 
-struct ArxivEntry: Identifiable, Equatable, Hashable, Sendable {
+struct ArxivEntry: Identifiable, Hashable, Sendable {
     let paper: ArxivPaper
     let primaryCategory: String
     var upvotes: Int? = nil
     var id: String { paper.id }
 }
-
-extension ArxivPaper: Hashable, Sendable {}

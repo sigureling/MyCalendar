@@ -2,7 +2,7 @@ import Foundation
 
 enum AgentCLI {
     static func run(_ args: [String], fileURL: URL, readInput: (String) throws -> Data = AgentCLI.readInput,
-                           print: (String) -> Void = { Swift.print($0) }) -> Int32 {
+                    print: (String) -> Void = { Swift.print($0) }) -> Int32 {
         let dryRun = args.contains("--dry-run")
         let args = args.filter { $0 != "--dry-run" }
         do {
@@ -73,8 +73,7 @@ enum AgentCLI {
     }
 
     private static func path(_ keys: [CodingKey]) -> String {
-        keys.map { $0.intValue.map { "[\($0)]" } ?? ".\($0.stringValue)" }
-            .joined().trimmingCharacters(in: ["."])
+        keys.map { $0.intValue.map { "[\($0)]" } ?? ".\($0.stringValue)" }.joined().trimmingCharacters(in: ["."])
     }
 
     private static func tripID(_ text: String, in data: AppData) throws -> UUID {
@@ -89,13 +88,10 @@ enum AgentCLI {
     private static func list(_ data: AppData) -> String {
         var lines = ["旅行（\(data.trips.count)）："]
         for trip in data.trips {
-            let dates = [trip.startDate, trip.endDate]
-                .map { $0.map(TravelDay.format) ?? "?" }.joined(separator: " ~ ")
+            let dates = [trip.startDate, trip.endDate].map { $0.map(TravelDay.format) ?? "?" }.joined(separator: " ~ ")
             lines.append("  \(trip.id)  \(trip.name)  \(trip.stops.count) 站  \(dates)")
         }
-
         let tripsByPlace = TravelStore.tripsByPlace(in: data.trips)
-
         lines.append("地点（\(data.places.count)）：")
         for place in data.places {
             let names = (tripsByPlace[place.id] ?? []).map(\.name)
@@ -107,8 +103,6 @@ enum AgentCLI {
     }
 
     private static func json(_ plan: TripPlan) throws -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        return String(decoding: try encoder.encode(plan), as: UTF8.self)
+        String(decoding: try TravelStore.encoder.encode(plan), as: UTF8.self)
     }
 }

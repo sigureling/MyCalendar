@@ -5,22 +5,14 @@ import Testing
 @Suite struct RecommendationTests {
     typealias F = EngineFixtures
 
-    private func folder(_ id: String, _ name: String) -> JSONValue {
-        ["id": .string(id), "name": .string(name), "parent": ""]
-    }
-
-    private func paper(_ id: String, _ title: String, in folder: String = "") -> JSONValue {
-        ["id": .string(id), "title": .string(title), "authors": [], "date": "2026-10-01", "added": "2026-10-01T00:00:00Z", "folder": .string(folder)]
-    }
-
     @Test func rankedRecommendationsUseFolderProfile() throws {
-        let library = Library(papers: [paper("A", "Conservative Q-Learning for Offline RL", in: "RL"),
-            paper("B", "Fast Speculative Decoding with Draft Verification", in: "SPEC"),
-            paper("C", "Episodic Memory for Autonomous Agents", in: "MEM"),
-            paper("U1", "Tree-based Speculative Decoding Acceleration"),
-            paper("U2", "Offline RL", in: "GONE"),
-        ], folders: [folder("RL", "Reinforcement Learning"), folder("SPEC", "Speculative Decoding"),
-                     folder("MEM", "Agent Memory")])
+        let library = Library(papers: [F.paperRow("A", "Conservative Q-Learning for Offline RL", in: "RL"),
+            F.paperRow("B", "Fast Speculative Decoding with Draft Verification", in: "SPEC"),
+            F.paperRow("C", "Episodic Memory for Autonomous Agents", in: "MEM"),
+            F.paperRow("U1", "Tree-based Speculative Decoding Acceleration"),
+            F.paperRow("U2", "Offline RL", in: "GONE"),
+        ], folders: [F.folderRow("RL", "Reinforcement Learning"), F.folderRow("SPEC", "Speculative Decoding"),
+                     F.folderRow("MEM", "Agent Memory")])
         let profile = LibraryProfile(library: library)
 
         let feed = """

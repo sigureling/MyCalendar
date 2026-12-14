@@ -29,10 +29,4 @@ enum HTTP {
         c.percentEncodedQuery = c.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         return c.url!
     }
-
-    static func request(_ url: URL) -> URLRequest {
-        var r = URLRequest(url: url, timeoutInterval: 30)
-        r.setValue("MyCalendar-Shufang/1.0", forHTTPHeaderField: "User-Agent")
-        return r
-    }
 }

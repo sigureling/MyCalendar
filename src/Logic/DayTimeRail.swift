@@ -80,8 +80,7 @@ enum DayTimeRail {
         let off = offset(y: y - grabOffset, height: height)
         let afterMidnight = isAfterMidnight(column: column, offset: off)
         let rawStart = minute(column: column, afterMidnight: afterMidnight, offset: off)
-        let ceiling = afterMidnight ? origin : 1440
-        let clampedStart = min(max(0, ceiling - duration), max(0, rawStart))
+        let clampedStart = min(max(0, (afterMidnight ? origin : 1440) - duration), max(0, rawStart))
         return (clampedStart, clampedStart + duration)
     }
 
@@ -89,17 +88,12 @@ enum DayTimeRail {
         let off = offset(y: y, height: height)
         let afterMidnight = column == 1 && start < origin
         let range = limits(column: column, afterMidnight: afterMidnight)
-        let clamped = min(range.upperBound, max(range.lowerBound, off))
-        let target = minute(column: column, afterMidnight: afterMidnight, offset: clamped)
+        let target = minute(column: column, afterMidnight: afterMidnight, offset: min(range.upperBound, max(range.lowerBound, off)))
         switch edge {
         case .top:
-            let lo = start < origin ? 0 : origin
-            let nextStart = min(end - snap, max(lo, target))
-            return (nextStart, end)
+            return (min(end - snap, max(start < origin ? 0 : origin, target)), end)
         case .bottom:
-            let hi = start < origin ? origin : 1440
-            let nextEnd = max(start + snap, min(hi, target))
-            return (start, nextEnd)
+            return (start, max(start + snap, min(start < origin ? origin : 1440, target)))
         }
     }
 

@@ -50,9 +50,7 @@ enum AgentAPI {
     static let reuseDistanceKm = 2.0
 
     static func export(tripID: UUID, from data: AppData) throws -> TripPlan {
-        guard let trip = data.trips.first(where: { $0.id == tripID }) else {
-            throw AgentError("找不到旅行 \(tripID)")
-        }
+        guard let trip = data.trips.first(where: { $0.id == tripID }) else { throw AgentError("找不到旅行 \(tripID)") }
         let stops = trip.stops.enumerated().map { index, stop -> PlanStop in
             var transport: PlanTransport?
             if index + 1 < trip.stops.count {
@@ -64,11 +62,10 @@ enum AgentAPI {
             return PlanStop(stopID: stop.id, placeID: stop.placeID, nights: stop.nights,
                             notes: stop.notes.isEmpty ? nil : stop.notes, transportToNext: transport)
         }
-        let lodging = Dictionary(trip.lodging.filter { !$0.value.isEmpty }
-            .map { ("\($0.key + 1)", $0.value) }, uniquingKeysWith: { a, _ in a })
+        let lodging = Dictionary(trip.lodging.filter { !$0.value.isEmpty }.map { ("\($0.key + 1)", $0.value) },
+                                 uniquingKeysWith: { first, _ in first })
         return TripPlan(name: trip.name, startDate: trip.startDate.map(TravelDay.format),
-                        endDate: trip.endDate.map(TravelDay.format), stops: stops,
-                        lodging: lodging.isEmpty ? nil : lodging)
+                        endDate: trip.endDate.map(TravelDay.format), stops: stops, lodging: lodging.isEmpty ? nil : lodging)
     }
 
     static func plan(_ plan: TripPlan, into data: inout AppData) throws -> (tripID: UUID, report: [String]) {
@@ -78,9 +75,7 @@ enum AgentAPI {
     }
 
     static func modify(tripID: UUID, with plan: TripPlan, data: inout AppData) throws -> [String] {
-        guard let index = data.trips.firstIndex(where: { $0.id == tripID }) else {
-            throw AgentError("找不到旅行 \(tripID)")
-        }
+        guard let index = data.trips.firstIndex(where: { $0.id == tripID }) else { throw AgentError("找不到旅行 \(tripID)") }
         let (trip, report) = try fill(plan, existing: data.trips[index], data: &data)
         data.trips[index] = trip
         return ["已修改旅行“\(trip.name)”（\(trip.stops.count) 站）"] + report
@@ -101,15 +96,12 @@ enum AgentAPI {
             guard let night = Int(key), (1...TripPlan.maxLodgingNight).contains(night) else {
                 throw AgentError("lodging：键应为第几晚（\"1\" = 出发当晚，最大 \(TripPlan.maxLodgingNight)），收到 “\(key)”")
             }
-            if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                lodging[night - 1] = text
-            }
+            if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { lodging[night - 1] = text }
         }
 
         let oldStops = Dictionary((existing?.stops ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var seenStopIDs = Set<UUID>()
         var stops: [Stop] = []
-        var transports: [PlanTransport?] = []
 
         for (i, item) in plan.stops.enumerated() {
             let label = "stops[\(i)]"
@@ -119,15 +111,11 @@ enum AgentAPI {
                 guard existing != nil else { throw AgentError("\(label)：新建旅行不能使用 stopID") }
                 guard let old = oldStops[id] else { throw AgentError("\(label)：stopID \(id) 不属于这次旅行") }
                 guard seenStopIDs.insert(id).inserted else { throw AgentError("\(label)：stopID \(id) 重复") }
-                if let given = item.placeID, given != old.placeID {
-                    throw AgentError("\(label)：stopID 与 placeID 不一致；换地点请去掉 stopID")
-                }
+                if let given = item.placeID, given != old.placeID { throw AgentError("\(label)：stopID 与 placeID 不一致；换地点请去掉 stopID") }
                 stopID = id
                 placeID = old.placeID
             } else if let id = item.placeID {
-                guard places.contains(where: { $0.id == id }) else {
-                    throw AgentError("\(label)：placeID \(id) 不存在")
-                }
+                guard places.contains(where: { $0.id == id }) else { throw AgentError("\(label)：placeID \(id) 不存在") }
                 placeID = id
             } else if let new = item.place {
                 placeID = try resolve(new, in: &places, label: label, report: &report)
@@ -136,14 +124,11 @@ enum AgentAPI {
             }
 
             let nights = item.nights ?? 1
-            guard (0...Stop.maxNights).contains(nights) else {
-                throw AgentError("\(label)：nights 应在 0–\(Stop.maxNights)")
-            }
+            guard (0...Stop.maxNights).contains(nights) else { throw AgentError("\(label)：nights 应在 0–\(Stop.maxNights)") }
             if let mode = item.transportToNext?.mode, TransportMode(rawValue: mode) == nil {
                 throw AgentError("\(label)：未知交通方式 \(mode)（可用：\(TransportMode.allCases.map(\.rawValue).joined(separator: " / "))）")
             }
             stops.append(Stop(id: stopID, placeID: placeID, nights: nights, notes: item.notes ?? ""))
-            transports.append(item.transportToNext)
         }
 
         let stopIDs = Set(stops.map(\.id))
@@ -151,20 +136,17 @@ enum AgentAPI {
             stopIDs.contains($0.fromStopID) && stopIDs.contains($0.toStopID)
         }
         for (i, pair) in zip(stops, stops.dropFirst()).enumerated() {
-            let transport = transports[i]
-            _ = trip.setSegment(from: pair.0.id, to: pair.1.id,
-                                mode: transport?.mode.flatMap(TransportMode.init(rawValue:)), notes: transport?.notes ?? "")
+            let transport = plan.stops[i].transportToNext
+            trip.setSegment(from: pair.0.id, to: pair.1.id,
+                            mode: transport?.mode.flatMap(TransportMode.init(rawValue:)), notes: transport?.notes ?? "")
         }
 
         if let existing {
             let removed = existing.stops.filter { !stopIDs.contains($0.id) }.count
             if removed > 0 { report.append("移出 \(removed) 站（地点本身保留）") }
         }
-        trip.name = name
-        trip.startDate = start
-        trip.endDate = end
-        trip.stops = stops
-        trip.lodging = lodging
+        trip.name = name; trip.startDate = start; trip.endDate = end
+        trip.stops = stops; trip.lodging = lodging
         data.places = places
         return (trip, report)
     }
@@ -173,21 +155,15 @@ enum AgentAPI {
                                 report: inout [String]) throws -> UUID {
         let name = new.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw AgentError("\(label)：place.name 不能为空") }
-        guard (-90...90).contains(new.latitude), (-180...180).contains(new.longitude) else {
-            throw AgentError("\(label)：坐标超出范围")
-        }
+        guard (-90...90).contains(new.latitude), (-180...180).contains(new.longitude) else { throw AgentError("\(label)：坐标超出范围") }
         var country: String?
         if let given = new.countryCode?.nilIfEmpty {
-            guard let code = PlaceGrouping.normalizedCountry(given) else {
-                throw AgentError("\(label)：countryCode 应为 ISO 两位代码（如 GB、FR），收到 “\(given)”")
-            }
+            guard let code = PlaceGrouping.normalizedCountry(given) else { throw AgentError("\(label)：countryCode 应为 ISO 两位代码（如 GB、FR），收到 “\(given)”") }
             country = code
         }
         var region: String?
         if let given = new.region?.nilIfEmpty {
-            guard country == PlaceGrouping.uk else {
-                throw AgentError("\(label)：region 只用于英国（countryCode 为 GB）")
-            }
+            guard country == PlaceGrouping.uk else { throw AgentError("\(label)：region 只用于英国（countryCode 为 GB）") }
             guard let normalized = PlaceGrouping.normalizedUKRegion(given, countryCode: country) else {
                 throw AgentError("\(label)：region 应为 \(PlaceGrouping.ukRegions.joined(separator: " / "))，收到 “\(given)”")
             }
@@ -209,34 +185,31 @@ enum AgentAPI {
 
     static func checkKeys(_ json: Data) throws {
         guard let root = try? JSONSerialization.jsonObject(with: json) as? [String: Any] else { return }
-        func check(_ object: Any?, _ allowed: Set<String>, _ path: String) throws {
-            guard let dict = object as? [String: Any] else { return }
-            if let unknown = dict.keys.sorted().first(where: { !allowed.contains($0) }) {
-                throw AgentError("\(path.isEmpty ? "" : path + "：")不支持字段 \(unknown)。旅行只有 name、startDate、endDate、stops、lodging；每站只有 stopID、placeID、place、nights、notes、transportToNext")
-            }
+        func reject(_ object: Any?, _ allowed: Set<String>, _ path: String) throws {
+            guard let dict = object as? [String: Any],
+                  let unknown = dict.keys.sorted().first(where: { !allowed.contains($0) }) else { return }
+            throw AgentError("\(path.isEmpty ? "" : path + "：")不支持字段 \(unknown)。旅行只有 name、startDate、endDate、stops、lodging；每站只有 stopID、placeID、place、nights、notes、transportToNext")
         }
-        try check(root, TripPlan.allowedKeys, "")
+        try reject(root, TripPlan.allowedKeys, "")
         for (i, stop) in (root["stops"] as? [Any] ?? []).enumerated() {
-            try check(stop, PlanStop.allowedKeys, "stops[\(i)]")
+            try reject(stop, PlanStop.allowedKeys, "stops[\(i)]")
             let dict = stop as? [String: Any]
-            try check(dict?["place"], PlanPlace.allowedKeys, "stops[\(i)].place")
-            try check(dict?["transportToNext"], PlanTransport.allowedKeys, "stops[\(i)].transportToNext")
+            try reject(dict?["place"], PlanPlace.allowedKeys, "stops[\(i)].place")
+            try reject(dict?["transportToNext"], PlanTransport.allowedKeys, "stops[\(i)].transportToNext")
         }
     }
 
     static func parseDay(_ text: String?, field: String, keeping old: Date? = nil) throws -> Date? {
         guard let text = text?.trimmingCharacters(in: .whitespaces), !text.isEmpty else { return nil }
         if let old, TravelDay.format(old) == text { return old }
-        guard let date = TravelDay.parse(text) else {
-            throw AgentError("\(field)：日期应为 yyyy-MM-dd，收到 “\(text)”")
-        }
+        guard let date = TravelDay.parse(text) else { throw AgentError("\(field)：日期应为 yyyy-MM-dd，收到 “\(text)”") }
         return date
     }
 }
 
 extension String {
     var nilIfEmpty: String? {
-        let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
+        let t = trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.isEmpty ? nil : t
     }
 }

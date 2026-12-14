@@ -23,8 +23,7 @@ public struct BookMark: View {
                     let y = 13 + CGFloat(row) * 4.2
                     let width: CGFloat = row == 4 ? 11 : 17
                     let x = side < 0 ? 12.5 : 35.5
-                    context.fill(Path(roundedRect: CGRect(x: x, y: y, width: width, height: 1.1), cornerRadius: 0.55),
-                                 with: .color(Self.ink.opacity(0.35)))
+                    context.fill(Path(roundedRect: CGRect(x: x, y: y, width: width, height: 1.1), cornerRadius: 0.55), with: .color(Self.ink.opacity(0.35)))
                 }
             }
             context.fill(Path(CGRect(x: 31.2, y: 6, width: 1.6, height: 30)), with: .color(.black.opacity(0.10)))

@@ -35,7 +35,6 @@ struct LibraryProfile: Sendable {
         var folderTokens: [(LibraryFolder, Set<String>, [String: Double])] = []
         var docFreq: [String: Int] = [:]
         var global: [String: Double] = [:]
-        var titleTokens: [String: Set<String>] = [:]
 
         for key in library.treeOrder() {
             guard let folder = library.folders[key] else { continue }
@@ -46,9 +45,7 @@ struct LibraryProfile: Sendable {
             for token in nameTokens { weights[token, default: 0] += 3.5 }
 
             for item in library.items(in: .folder(key)) {
-                let itemTokens = titleTokens[item.id] ?? Self.tokens(in: item.title)
-                titleTokens[item.id] = itemTokens
-                for token in itemTokens {
+                for token in Self.tokens(in: item.title) {
                     weights[token, default: 0] += 1.0
                     global[token, default: 0] += 1.0
                 }
@@ -76,10 +73,12 @@ struct LibraryProfile: Sendable {
         })
     }
 
-    func suggestFolders(title: String, abstract: String = "", authors: [String] = [], excluding excluded: Set<String> = [], limit: Int = 3) -> [FolderMatch] {
-        let titleTerms = Self.tokens(in: title)
-        let authorTerms = Self.tokens(in: authors.joined(separator: " "))
-        let abstractTerms = Self.tokens(in: abstract)
+    func suggestFolders(title: String, authors: [String] = [], excluding excluded: Set<String>, limit: Int) -> [FolderMatch] {
+        suggest(titleTerms: Self.tokens(in: title), authorTerms: Self.tokens(in: authors.joined(separator: " ")),
+                abstractTerms: [], excluding: excluded, limit: limit)
+    }
+
+    private func suggest(titleTerms: Set<String>, authorTerms: Set<String>, abstractTerms: Set<String>, excluding excluded: Set<String>, limit: Int) -> [FolderMatch] {
         var query: [String: Double] = [:]
         for t in abstractTerms { query[t, default: 0] += 0.65 }
         for t in authorTerms { query[t, default: 0] += 1.0 }
@@ -114,13 +113,18 @@ struct LibraryProfile: Sendable {
 
     func rank(_ entries: [ArxivEntry], library: Library) -> [RecommendedPaper] {
         entries.map { entry in
-            let suggestions = suggestFolders(title: entry.paper.title, abstract: entry.paper.abstract, authors: entry.paper.authors, limit: 3)
             let titleTerms = Self.tokens(in: entry.paper.title)
-            let globalMatches = titleTerms.union(Self.tokens(in: entry.paper.abstract)).compactMap { term -> (String, Double)? in
-                guard let weight = globalWeights[term] else { return nil }
-                return (term, weight * (titleTerms.contains(term) ? 2.0 : 0.65))
+            let abstractTerms = Self.tokens(in: entry.paper.abstract)
+            let suggestions = suggest(titleTerms: titleTerms, authorTerms: Self.tokens(in: entry.paper.authors.joined(separator: " ")),
+                                      abstractTerms: abstractTerms, excluding: [], limit: 3)
+            var globalMatches: [(String, Double)] = []
+            var globalScore = 0.0
+            for term in titleTerms.union(abstractTerms) {
+                guard let weight = globalWeights[term] else { continue }
+                let value = weight * (titleTerms.contains(term) ? 2.0 : 0.65)
+                globalScore += value
+                globalMatches.append((term, value))
             }
-            let globalScore = globalMatches.reduce(0) { $0 + $1.1 }
             let folderScore = suggestions.first?.score ?? 0
             var terms = suggestions.first?.matchedTerms ?? []
             for (term, _) in globalMatches.sorted(by: { $0.1 > $1.1 }) where !terms.contains(term) { terms.append(term) }
@@ -154,11 +158,13 @@ struct LibraryProfile: Sendable {
             .map(String.init).filter { $0.count >= 2 && !stopWords.contains($0) }
         var result = Set(words)
         for (a, b) in zip(words, words.dropFirst()) { result.insert(a + " " + b) }
-        for run in lower.matches(of: han) {
-            let chars = Array(run.output)
-            guard chars.count >= 2 else { continue }
-            if chars.count <= 6 { result.insert(String(chars)) }
-            for i in 0..<(chars.count - 1) { result.insert(String(chars[i...i + 1])) }
+        if lower.unicodeScalars.contains(where: { $0.value >= 0x4E00 && $0.value <= 0x9FFF }) {
+            for run in lower.matches(of: han) {
+                let chars = Array(run.output)
+                guard chars.count >= 2 else { continue }
+                if chars.count <= 6 { result.insert(String(chars)) }
+                for i in 0..<(chars.count - 1) { result.insert(String(chars[i...i + 1])) }
+            }
         }
         return result
     }

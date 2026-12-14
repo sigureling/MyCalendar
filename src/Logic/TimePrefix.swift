@@ -25,12 +25,24 @@ enum TimePrefix {
         let meridiem: Meridiem?
         let hasUnit: Bool
         let hasDian: Bool
+        let bare: Bool
         let end: String.Index
     }
 
     static func parse(_ text: String) -> Span? {
-        guard couldStartWithTime(text) else { return nil }
-        return parseRange(text) ?? parseSingle(text)
+        guard couldStartWithTime(text), let t1 = scanToken(in: text, from: text.startIndex) else { return nil }
+        var i = skipSpaces(in: text, from: t1.end)
+        if i < text.endIndex, "-~–—至到".contains(text[i]) {
+            i = skipSpaces(in: text, from: text.index(after: i))
+            if let t2 = scanToken(in: text, from: i),
+               validBoundary(in: text, after: t2, pairedWith: t1),
+               let span = rangeSpan(t1, t2, in: text) {
+                return span
+            }
+        }
+        guard !t1.bare, validSingleBoundary(in: text, after: t1),
+              let start = resolve(hour: t1.hour, minute: t1.minute, meridiem: t1.meridiem) else { return nil }
+        return Span(start: start, end: nil, body: body(text, after: t1.end))
     }
 
     static func clockText(_ minute: Int) -> String {
@@ -49,14 +61,7 @@ enum TimePrefix {
         text.first { !$0.isWhitespace }.map { $0.isNumber || "上午下午早上晚上中午".contains($0) } ?? false
     }
 
-    private static func parseRange(_ text: String) -> Span? {
-        guard let t1 = scanToken(in: text, from: text.startIndex, allowBareHour: true) else { return nil }
-        var i = skipSpaces(in: text, from: t1.end)
-        guard i < text.endIndex, "-~–—至到".contains(text[i]) else { return nil }
-        i = skipSpaces(in: text, from: text.index(after: i))
-        guard let t2 = scanToken(in: text, from: i, allowBareHour: true),
-              validBoundary(in: text, after: t2, pairedWith: t1) else { return nil }
-
+    private static func rangeSpan(_ t1: Token, _ t2: Token, in text: String) -> Span? {
         var firstMeridiem = t1.meridiem
         if firstMeridiem == nil, !t1.hasUnit, let m2 = t2.meridiem, m2 == .pm,
            (1...11).contains(t1.hour), (1...12).contains(t2.hour), (t1.hour % 12) < (t2.hour % 12) {
@@ -74,14 +79,6 @@ enum TimePrefix {
         return Span(start: start, end: validEnd > start ? validEnd : nil, body: body(text, after: t2.end))
     }
 
-    private static func parseSingle(_ text: String) -> Span? {
-        guard let t = scanToken(in: text, from: text.startIndex, allowBareHour: false),
-              t.hasUnit,
-              validSingleBoundary(in: text, after: t),
-              let start = resolve(hour: t.hour, minute: t.minute, meridiem: t.meridiem) else { return nil }
-        return Span(start: start, end: nil, body: body(text, after: t.end))
-    }
-
     private static func validBoundary(in text: String, after t2: Token, pairedWith t1: Token) -> Bool {
         if !t1.hasUnit && !t2.hasUnit {
             return t2.end == text.endIndex || text[t2.end].isWhitespace
@@ -97,7 +94,7 @@ enum TimePrefix {
         return !ch.isASCII && !ch.isPunctuation
     }
 
-    private static func scanToken(in text: String, from start: String.Index, allowBareHour: Bool) -> Token? {
+    private static func scanToken(in text: String, from start: String.Index) -> Token? {
         var i = skipSpaces(in: text, from: start)
         let meridiem = scanChineseMeridiem(in: text, at: &i)
         i = skipSpaces(in: text, from: i)
@@ -114,9 +111,8 @@ enum TimePrefix {
                 if cur < text.endIndex, text[cur] == "分" { cur = text.index(after: cur) }
                 let eng = scanEnglishMeridiem(in: text, from: cur)
                 return Token(hour: hour, minute: minute, meridiem: eng?.0 ?? meridiem,
-                             hasUnit: true, hasDian: false, end: eng?.1 ?? cur)
+                             hasUnit: true, hasDian: false, bare: false, end: eng?.1 ?? cur)
             }
-            if !allowBareHour { return nil }
         }
 
         if i < text.endIndex, text[i] == "点" {
@@ -130,24 +126,20 @@ enum TimePrefix {
                 cur = afterM
                 if cur < text.endIndex, text[cur] == "分" { cur = text.index(after: cur) }
             }
-            return Token(hour: hour, minute: minute, meridiem: meridiem, hasUnit: true, hasDian: true, end: cur)
+            return Token(hour: hour, minute: minute, meridiem: meridiem, hasUnit: true, hasDian: true, bare: false, end: cur)
         }
 
         if let (eng, afterEng) = scanEnglishMeridiem(in: text, from: i) {
-            return Token(hour: hour, minute: 0, meridiem: eng, hasUnit: true, hasDian: false, end: afterEng)
+            return Token(hour: hour, minute: 0, meridiem: eng, hasUnit: true, hasDian: false, bare: false, end: afterEng)
         }
 
-        guard allowBareHour else { return nil }
-        return Token(hour: hour, minute: 0, meridiem: meridiem, hasUnit: meridiem != nil, hasDian: false, end: i)
+        return Token(hour: hour, minute: 0, meridiem: meridiem, hasUnit: meridiem != nil, hasDian: false, bare: true, end: i)
     }
 
     private static func scanChineseMeridiem(in text: String, at i: inout String.Index) -> Meridiem? {
-        let slice = text[i...]
-        for (prefix, value) in Self.meridiems {
-            if slice.hasPrefix(prefix) {
-                i = text.index(i, offsetBy: prefix.count)
-                return value
-            }
+        for (prefix, value) in Self.meridiems where text[i...].hasPrefix(prefix) {
+            i = text.index(i, offsetBy: prefix.count)
+            return value
         }
         return nil
     }

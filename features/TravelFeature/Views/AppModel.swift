@@ -2,29 +2,17 @@ import SwiftUI
 import MapKit
 import FeatureKit
 
-enum SidebarItem: Hashable {
-    case places
-    case trip(UUID)
-}
+enum SidebarItem: Hashable { case places, trip(UUID) }
 
-enum ItemSelection: Hashable {
-    case place(UUID)
-    case stop(UUID)
-    case segment(SegmentKey)
-}
+enum ItemSelection: Hashable { case place(UUID), stop(UUID), segment(SegmentKey) }
 
 enum DragPayload {
-    case stop(UUID)
-    case place(UUID)
+    case stop(UUID), place(UUID)
 
     init?(_ text: String) {
         let parts = text.split(separator: ":", maxSplits: 1)
         guard parts.count == 2, let id = UUID(uuidString: String(parts[1])) else { return nil }
-        switch parts[0] {
-        case "stop": self = .stop(id)
-        case "place": self = .place(id)
-        default: return nil
-        }
+        if parts[0] == "stop" { self = .stop(id) } else if parts[0] == "place" { self = .place(id) } else { return nil }
     }
 
     var text: String {
@@ -35,10 +23,7 @@ enum DragPayload {
     }
 }
 
-struct DayRowID: Hashable {
-    var tripID: UUID
-    var day: Int
-}
+struct DayRowID: Hashable { var tripID: UUID; var day: Int }
 
 struct SearchResult {
     var name: String
@@ -48,15 +33,13 @@ struct SearchResult {
     var region: String?
 }
 
-enum PendingDeletion: Equatable {
-    case trip(UUID)
-    case place(UUID)
-}
+enum PendingDeletion: Equatable { case trip(UUID), place(UUID) }
 
 @MainActor
 @Observable
 final class AppModel {
     let store: TravelStore
+    let countryLookup = CountryLookup()
 
     var sidebar: SidebarItem? {
         didSet {
@@ -123,72 +106,49 @@ final class AppModel {
 
     func newTrip() {
         let trip = store.createTrip(name: defaultTripName)
-        sidebar = .trip(trip.id)
-        renamingTripID = trip.id
+        sidebar = .trip(trip.id); renamingTripID = trip.id
     }
 
     private var defaultTripName: String { "新的旅行 \(store.trips.count + 1)" }
 
-    private func show(_ item: SidebarItem) {
-        if sidebar != item { sidebar = item }
-    }
+    private func show(_ item: SidebarItem) { if sidebar != item { sidebar = item } }
 
     func toggle(_ item: ItemSelection, inTrip tripID: UUID) {
-        show(.trip(tripID))
-        selection = selection == item ? nil : item
+        show(.trip(tripID)); selection = selection == item ? nil : item
     }
 
     func togglePlace(_ placeID: UUID) {
-        show(.places)
-        selection = selection == .place(placeID) ? nil : .place(placeID)
+        show(.places); selection = selection == .place(placeID) ? nil : .place(placeID)
     }
 
     func collapseSelection() {
-        selection = nil
-        focusCameraOnSidebar()
+        selection = nil; focusCameraOnSidebar()
     }
 
     func selectTrip(_ tripID: UUID) {
-        if sidebar != .trip(tripID) {
-            sidebar = .trip(tripID)
-        } else {
-            tripCollapsed.toggle()
-            collapseSelection()
-        }
+        if sidebar != .trip(tripID) { sidebar = .trip(tripID) } else { tripCollapsed.toggle(); collapseSelection() }
     }
 
     func focusSearch() { searchFocusToken += 1 }
 
-    func searchForStop(in tripID: UUID) {
-        show(.trip(tripID))
-        focusSearch()
-    }
-
-    var tripsByDate: [Trip] {
-        store.trips.enumerated().sorted { a, b in
-            let x = a.element.startDate ?? .distantFuture, y = b.element.startDate ?? .distantFuture
-            return x != y ? x > y : a.offset > b.offset
-        }.map(\.element)
-    }
+    func searchForStop(in tripID: UUID) { show(.trip(tripID)); focusSearch() }
 
     func addSearchResult(toCurrentTrip: Bool) {
         guard let result = searchResult else { return }
-        let place = Place(name: result.name, address: result.address,
-                          latitude: result.coordinate.latitude, longitude: result.coordinate.longitude,
-                          countryCode: result.countryCode, region: result.region)
+        let place = Place(name: result.name, address: result.address, latitude: result.coordinate.latitude,
+                          longitude: result.coordinate.longitude, countryCode: result.countryCode, region: result.region)
         searchResult = nil
         if toCurrentTrip, let tripID = currentTripID, let stop = store.addPlace(place, to: tripID) {
             selectStop(stop.id, in: tripID)
-            return
+        } else {
+            store.addPlace(place)
+            if isDrawingRoute, var draft = routeDraft {
+                draft.append(place.id)
+                updateDraft(draft)
+            } else if sidebar == .places {
+                selection = .place(place.id)
+            }
         }
-        store.addPlace(place)
-        if isDrawingRoute, var draft = routeDraft {
-            draft.append(place.id)
-            updateDraft(draft)
-            return
-        }
-        guard sidebar == .places else { return }
-        selection = .place(place.id)
     }
 
     func addExistingPlace(_ placeID: UUID, to tripID: UUID) {
@@ -196,10 +156,7 @@ final class AppModel {
         selectStop(stop.id, in: tripID)
     }
 
-    private func selectStop(_ stopID: UUID, in tripID: UUID) {
-        show(.trip(tripID))
-        selection = .stop(stopID)
-    }
+    private func selectStop(_ stopID: UUID, in tripID: UUID) { show(.trip(tripID)); selection = .stop(stopID) }
 
     func drop(_ text: String, onDay day: Int, before target: UUID? = nil, in tripID: UUID) -> Bool {
         switch DragPayload(text) {
@@ -233,17 +190,10 @@ final class AppModel {
 
     func showPlaces(in scope: PlaceScope?) {
         placeScope = scope
-        if sidebar != .places {
-            sidebar = .places
-        } else {
-            collapseSelection()
-        }
+        if sidebar != .places { sidebar = .places } else { collapseSelection() }
     }
 
-    var visiblePlaces: [Place] {
-        guard let placeScope else { return store.places }
-        return store.places.filter(placeScope.contains)
-    }
+    var visiblePlaces: [Place] { placeScope.map { scope in store.places.filter(scope.contains) } ?? store.places }
 
     func toggleExpanded(_ scope: PlaceScope) {
         if expandedPlaceGroups.contains(scope) { expandedPlaceGroups.remove(scope) } else { expandedPlaceGroups.insert(scope) }
@@ -252,12 +202,9 @@ final class AppModel {
     func removeStop(_ stopID: UUID, from tripID: UUID) {
         if currentTripID == tripID {
             switch selection {
-            case .stop(let id) where id == stopID:
-                selection = nil
-            case .segment(let key) where key.fromStopID == stopID || key.toStopID == stopID:
-                selection = nil
-            default:
-                break
+            case .stop(let id) where id == stopID: selection = nil
+            case .segment(let key) where key.fromStopID == stopID || key.toStopID == stopID: selection = nil
+            default: break
             }
         }
         store.removeStop(stopID, from: tripID)
@@ -286,8 +233,7 @@ final class AppModel {
         case .trip(let id):
             store.deleteTrip(id)
             sidebar = store.trips.first.map { .trip($0.id) } ?? .places
-        case .place(let id):
-            deletePlace(id)
+        case .place(let id): deletePlace(id)
         }
         pendingDeletion = nil
     }
@@ -296,13 +242,10 @@ final class AppModel {
         if selection == .place(id) { selection = nil }
         if let tripID = currentTripID {
             switch selection {
-            case .stop(let stopID) where store.stop(stopID, in: tripID)?.placeID == id:
-                selection = nil
+            case .stop(let stopID) where store.stop(stopID, in: tripID)?.placeID == id: selection = nil
             case .segment(let key):
-                let touches = [key.fromStopID, key.toStopID].contains { store.stop($0, in: tripID)?.placeID == id }
-                if touches { selection = nil }
-            default:
-                break
+                if [key.fromStopID, key.toStopID].contains(where: { store.stop($0, in: tripID)?.placeID == id }) { selection = nil }
+            default: break
             }
         }
         store.deletePlace(id)
@@ -328,14 +271,12 @@ final class AppModel {
     }
 
     private func updateDraft(_ draft: [UUID]) {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
+        var transaction = Transaction(); transaction.disablesAnimations = true
         withTransaction(transaction) { routeDraft = draft }
     }
 
     func cancelDrawingRoute() {
-        routeDraft = nil
-        isDrawingRoute = false
+        routeDraft = nil; isDrawingRoute = false
         focusCameraOnSidebar()
     }
 
@@ -343,8 +284,7 @@ final class AppModel {
         guard let draft = routeDraft, !draft.isEmpty else { return }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let trip = store.createTrip(name: trimmed.isEmpty ? defaultTripName : trimmed, placeIDs: draft)
-        routeDraft = nil
-        isDrawingRoute = false
+        routeDraft = nil; isDrawingRoute = false
         sidebar = .trip(trip.id)
     }
 
@@ -365,13 +305,11 @@ final class AppModel {
     }
 
     private func present(_ next: PDFReading) {
-        next.onClose = { [weak self] in self?.closeReading() }
-        reading = next
+        next.onClose = { [weak self] in self?.closeReading() }; reading = next
     }
 
     func closeReading(restoreWindow: Bool = true) {
-        reading?.close(restoreWindow: restoreWindow)
-        reading = nil
+        reading?.close(restoreWindow: restoreWindow); reading = nil
     }
 
     func focusCameraOnSidebar() {
@@ -388,9 +326,8 @@ final class AppModel {
         switch selection {
         case .place, .stop:
             guard let place = selectedPlace else { return }
-            let region = MKCoordinateRegion(center: place.coordinate,
-                                            span: MKCoordinateSpan(latitudeDelta: 1.2, longitudeDelta: 1.8))
-            setCamera(.region(region))
+            setCamera(.region(MKCoordinateRegion(center: place.coordinate,
+                                                 span: MKCoordinateSpan(latitudeDelta: 1.2, longitudeDelta: 1.8))))
         case .segment(let key):
             let coords = [key.fromStopID, key.toStopID].compactMap { id in
                 store.stop(id, in: key.tripID).flatMap { store.place($0.placeID) }?.coordinate
@@ -417,19 +354,14 @@ final class AppModel {
     }
 
     func reveal(_ item: ItemSelection) {
-        if selection == item {
-            focusCameraOnSelection()
-        } else {
-            selection = item
-        }
+        if selection == item { focusCameraOnSelection() } else { selection = item }
     }
 
     func updateVisibleRegion(_ region: MKCoordinateRegion) {
-        visibleRegion = region
-        if isDrawingRoute { draftCameraVersion &+= 1 }
+        visibleRegion = region; if isDrawingRoute { draftCameraVersion &+= 1 }
     }
 
-    private func setCamera(_ position: MapCameraPosition) {
+    func setCamera(_ position: MapCameraPosition) {
         withAnimation(.easeInOut(duration: 0.6)) { camera = position }
     }
 }

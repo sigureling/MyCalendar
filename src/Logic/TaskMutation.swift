@@ -13,9 +13,9 @@ extension CalendarData {
         setTasks(tasks, for: reference.target)
         if reference.target == .daily {
             let key = reference.id.uuidString
-            for day in Array(dailyHistory.keys) {
-                dailyHistory[day]?.removeAll { $0 == key }
-                if dailyHistory[day]?.isEmpty == true { dailyHistory.removeValue(forKey: day) }
+            dailyHistory = dailyHistory.compactMapValues { ids in
+                let kept = ids.filter { $0 != key }
+                return kept.isEmpty ? nil : kept
             }
         }
         return true

@@ -3,11 +3,11 @@ import Foundation
 enum Birthdays {
 
     static func parse(_ text: String) -> [Birthday] {
-        let linePattern = /(?:\d{4}[-\/.])?(\d{1,2})(?:[-\/.]|月)(\d{1,2})日?$/
         var seen = Set<Birthday>()
         return text.split(whereSeparator: \.isNewline).compactMap { rawLine in
             let line = rawLine.trimmingCharacters(in: .whitespaces)
-            guard line.contains(where: \.isNumber), let match = line.firstMatch(of: linePattern),
+            guard line.contains(where: \.isNumber),
+                  let match = line.firstMatch(of: /(?:\d{4}[-\/.])?(\d{1,2})(?:[-\/.]|月)(\d{1,2})日?$/),
                   let month = Int(match.1), let day = Int(match.2),
                   (1...12).contains(month), (1...Dates.daysInMonth(month: month, year: 2000)).contains(day) else { return nil }
             let name = String(line[line.startIndex..<match.range.lowerBound]).trimmingCharacters(in: .whitespaces)

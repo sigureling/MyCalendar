@@ -1,4 +1,5 @@
 #!/bin/zsh
+[ -n "${ZSH_VERSION:-}" ] || exec /bin/zsh "$0" "$@"
 set -uo pipefail
 cd "$(dirname "$0")/.."
 zmodload zsh/datetime

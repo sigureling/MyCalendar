@@ -7,9 +7,7 @@
 
 ```json
 {
-  "name": "苏格兰高地 7 日",
-  "startDate": "2027-06-01",
-  "endDate": "2027-06-07",
+  "name": "苏格兰高地 7 日", "startDate": "2027-06-01", "endDate": "2027-06-07",
   "stops": [
     { "placeID": "EE2658D7-…", "nights": 1, "notes": "…",
       "transportToNext": { "mode": "train", "notes": "ScotRail 爱丁堡 → Fort William，约 5 小时" } },

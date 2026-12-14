@@ -332,7 +332,6 @@ private struct RailBlockView: View {
 
         GeometryReader { geo in
             let compact = geo.size.height < 34
-            let canResize = geo.size.height >= 20
             ZStack(alignment: .topTrailing) {
                 HStack(alignment: compact ? .center : .top, spacing: 0) {
                     Rectangle().fill((editing || dragging ? theme.accent : tone).opacity(done ? 0.65 : 0.95)).frame(width: 3)
@@ -397,14 +396,6 @@ private struct RailBlockView: View {
                     .padding(.top, compact ? max(0, (geo.size.height - 16) / 2) : 4)
                     .transition(.opacity)
                 }
-
-                if canResize {
-                    VStack(spacing: 0) {
-                        if block.first { resizeHandle(.top, width: geo.size.width) }
-                        Spacer(minLength: 0)
-                        resizeHandle(.bottom, width: geo.size.width)
-                    }
-                }
             }
         }
         .background(tone.opacity(done ? 0.09 : ((hovered || dragging) ? 0.27 : 0.20)))
@@ -415,8 +406,21 @@ private struct RailBlockView: View {
                 radius: (editing || dragging) ? (theme.shadowRadius == 0 ? 0 : 4) : 0,
                 x: (editing || dragging) ? theme.shadowOffset.width : 0,
                 y: (editing || dragging) ? (theme.shadowRadius == 0 ? theme.shadowOffset.height : 1) : 0)
+        .overlay {
+            GeometryReader { geo in
+                if geo.size.height >= 20 {
+                    let outset: CGFloat = editing ? 6 : 0
+                    VStack(spacing: 0) {
+                        if block.first { resizeHandle(.top, width: geo.size.width, outset: outset) }
+                        Spacer(minLength: 0)
+                        resizeHandle(.bottom, width: geo.size.width, outset: outset)
+                    }
+                    .padding(.vertical, -outset)
+                }
+            }
+        }
         .onHover { hovered = $0 }
-        .onDisappear { hoveredEdge = nil; setResizeCursor(false) }
+        .onDisappear { hoveredEdge = nil; setResizeCursor(false); if editing { store.keepsEditing = false } }
         .animation(.spring(response: 0.26, dampingFraction: 0.78), value: done)
         .animation(.easeOut(duration: 0.14), value: hovered)
         .help("\(time) \(title)")
@@ -436,16 +440,17 @@ private struct RailBlockView: View {
             .onEnded { _ in if !editing, block.first { onDragEnded() } }
     }
 
-    private func resizeHandle(_ edge: DayTimeRail.ResizeEdge, width: CGFloat) -> some View {
-        ZStack {
+    private func resizeHandle(_ edge: DayTimeRail.ResizeEdge, width: CGFloat, outset: CGFloat) -> some View {
+        ZStack(alignment: edge == .top ? .bottom : .top) {
             Color.clear
             if hoveredEdge == edge {
                 RoundedRectangle(cornerRadius: theme.corner(1), style: .continuous)
                     .fill(theme.accent.opacity(0.75))
                     .frame(width: min(22, max(10, width * 0.22)), height: 2)
+                    .padding(edge == .top ? .bottom : .top, 1.5)
             }
         }
-        .frame(maxWidth: .infinity).frame(height: 5).contentShape(Rectangle())
+        .frame(maxWidth: .infinity).frame(height: 5 + outset).contentShape(Rectangle())
         .onHover { inside in
             if inside {
                 hoveredEdge = edge
@@ -454,6 +459,7 @@ private struct RailBlockView: View {
                 hoveredEdge = nil
                 setResizeCursor(false)
             }
+            if editing { store.keepsEditing = inside }
         }
         .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("rail"))
             .onChanged { onDragChanged(.resize(edge), $0.location, $0.startLocation) }

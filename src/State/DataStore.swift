@@ -19,6 +19,7 @@ final class DataStore: ObservableObject {
     var editText: String? { session?.text }
     @Published private(set) var navigation = Navigation()
     var isDragging = false
+    var keepsEditing = false
     var editingNote = false
     var isEditingToday: Bool { editing?.dayKey == todayKey }
     var isEditing: Bool { editing != nil || editingNote }
@@ -177,6 +178,7 @@ final class DataStore: ObservableObject {
         guard let session, session.target == target, session.field == field else { return }
         self.session = nil
         editing = nil
+        keepsEditing = false
         editorCommit = nil
         let pending = pendingCreated
         pendingCreated = nil

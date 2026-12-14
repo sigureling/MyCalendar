@@ -17,7 +17,7 @@ final class CalendarWindow: NSWindow {
     }
 
     override func sendEvent(_ event: NSEvent) {
-        if event.type == .leftMouseDown, let editor = firstResponder as? NSTextView,
+        if event.type == .leftMouseDown, store?.keepsEditing != true, let editor = firstResponder as? NSTextView,
            let hit = contentView?.hitTest(event.locationInWindow),
            !hit.isDescendant(of: (editor as? EditorTextView)?.editorContainer ?? editor.enclosingScrollView ?? editor) {
             store?.finishEditing()

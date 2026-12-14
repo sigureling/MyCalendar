@@ -221,6 +221,12 @@ final class DataStore: ObservableObject {
     }
 
     func rescheduleTask(day: String, id: UUID, start: Int, end: Int) {
+        if var session, session.target == .day(day), session.field == .title(id) {
+            session.preservedPrefix = TimePrefix.rangeText(start, end)
+            self.session = session
+            write(session.tasks(from: session.text), to: session.target)
+            return
+        }
         mutate { $0.reschedule(id, on: day, start: start, end: end) }
     }
 

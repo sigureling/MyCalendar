@@ -6,7 +6,7 @@ struct EditSession: Equatable, Sendable {
     let snapshot: CalendarData
     var text: String
     let caretLine: Int?
-    let preservedPrefix: String?
+    var preservedPrefix: String?
 
     init(target: EditTarget, data: CalendarData, caretLine: Int?, field: EditField = .list) {
         self.target = target

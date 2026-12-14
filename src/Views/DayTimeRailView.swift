@@ -247,7 +247,7 @@ extension DayTimeRailView {
                                         height: CGFloat, railWidth: CGFloat) {
         let targetColumn = location.x < railWidth / 2 ? 0 : 1
         if blockDrag == nil {
-            store.finishEditing()
+            if !store.isEditing(.day(dayKey), field: .title(block.task.id)) { store.finishEditing() }
             store.isDragging = true
             let topY = DayTimeRail.y(offset: block.top, height: height)
             let grab = mode == .move ? (startLocation.y - topY) : 0
@@ -332,7 +332,7 @@ private struct RailBlockView: View {
 
         GeometryReader { geo in
             let compact = geo.size.height < 34
-            let canResize = !editing && geo.size.height >= 20
+            let canResize = geo.size.height >= 20
             ZStack(alignment: .topTrailing) {
                 HStack(alignment: compact ? .center : .top, spacing: 0) {
                     Rectangle().fill((editing || dragging ? theme.accent : tone).opacity(done ? 0.65 : 0.95)).frame(width: 3)
@@ -416,9 +416,6 @@ private struct RailBlockView: View {
                 x: (editing || dragging) ? theme.shadowOffset.width : 0,
                 y: (editing || dragging) ? (theme.shadowRadius == 0 ? theme.shadowOffset.height : 1) : 0)
         .onHover { hovered = $0 }
-        .onChange(of: editing) { _, isEditing in
-            if isEditing { hoveredEdge = nil; setResizeCursor(false) }
-        }
         .onDisappear { hoveredEdge = nil; setResizeCursor(false) }
         .animation(.spring(response: 0.26, dampingFraction: 0.78), value: done)
         .animation(.easeOut(duration: 0.14), value: hovered)

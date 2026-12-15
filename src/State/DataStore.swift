@@ -202,6 +202,9 @@ final class DataStore: ObservableObject {
     func goToMonth(_ date: Date) { navigate { $0.goToMonth(date) } }
     func openDay(_ key: String) { navigate { $0.openDay(key) } }
     func showMonth(direction: Int) { navigate { $0.showMonth(direction: direction) } }
+    func goToToday() {
+        if selectedDay == nil { goToMonth(today) } else { openDay(todayKey) }
+    }
 
     private func navigate(_ change: (inout Navigation) -> Void) {
         finishEditing()

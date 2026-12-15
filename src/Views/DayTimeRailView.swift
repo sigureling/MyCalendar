@@ -8,11 +8,6 @@ private enum RailDragMode: Equatable {
 
 private struct RailHoverKey: Equatable {
     let column, start, end: Int
-    let blocked: Bool
-}
-
-private final class RailHover {
-    var column = -1, y: CGFloat = 0
 }
 
 struct DayTimeRailView: View {
@@ -24,7 +19,6 @@ struct DayTimeRailView: View {
     let sunset: Int?
 
     @State private var picking: (column: Int, y0: CGFloat, y1: CGFloat)?
-    @State private var hover = RailHover()
     @State private var hoverKey: RailHoverKey?
     @State private var blockDrag: BlockDrag?
 
@@ -60,6 +54,7 @@ struct DayTimeRailView: View {
             .padding(.horizontal, 8)
         }
         .tileStyle()
+        .onChange(of: store.data.tasks(on: dayKey)) { hoverKey = nil }
         .onDisappear { store.isDragging = false }
     }
 
@@ -122,11 +117,11 @@ struct DayTimeRailView: View {
     private func skyBand(_ column: Int, height: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: theme.corner(max(2, theme.tileRadius - 1)), style: .continuous)
         return ZStack(alignment: .topLeading) {
-            Color.clear.frame(height: height)
+            Color.clear
             if let sunrise { skyGlow(sunrise, rising: true, column: column, height: height) }
             if let sunset { skyGlow(sunset, rising: false, column: column, height: height) }
         }
-        .clipShape(shape).padding(.leading, Self.labelWidth + 4).padding(.vertical, 6)
+        .frame(height: height).clipShape(shape).padding(.leading, Self.labelWidth + 4)
         .allowsHitTesting(false)
     }
 
@@ -145,7 +140,7 @@ struct DayTimeRailView: View {
     }
 
     private func nowIndicator(_ minute: Int) -> some View {
-        let sharp = theme.tileRadius == 0
+        let sharp = theme.sharp
         let pill = RoundedRectangle(cornerRadius: sharp ? 0 : 7, style: .continuous)
         return HStack(spacing: 0) {
             Text(TimePrefix.clockText(minute))
@@ -201,17 +196,16 @@ extension DayTimeRailView {
                     .onContinuousHover { phase in
                         switch phase {
                         case .active(let pt):
-                            hover.column = column; hover.y = pt.y
                             let span = DayTimeRail.quickSpan(column: column, y: pt.y, height: height)
-                            let key = RailHoverKey(column: column, start: span.start, end: span.end,
-                                                   blocked: overlapsExisting(y: pt.y, blocks: blocks, height: height))
+                            let key = overlapsExisting(y: pt.y, blocks: blocks, height: height) ? nil
+                                : RailHoverKey(column: column, start: span.start, end: span.end)
                             if hoverKey != key { hoverKey = key }
                         case .ended:
-                            guard hover.column == column else { return }
-                            hover.column = -1; hoverKey = nil
+                            if hoverKey?.column == column { hoverKey = nil }
                         }
                     }
                     .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { tap in
+                        hoverKey = nil
                         let slot = DayTimeRail.quickSpan(column: column, y: tap.location.y, height: height)
                         store.planTime(start: slot.start, end: slot.end, day: dayKey)
                     })
@@ -221,14 +215,13 @@ extension DayTimeRailView {
                     }.onEnded { drag in
                         let span = DayTimeRail.span(column: column, from: drag.startLocation.y, to: drag.location.y, height: height)
                         picking = nil
+                        hoverKey = nil
                         store.isDragging = false
                         store.planTime(start: span.start, end: span.end, day: dayKey)
                     })
 
-                if picking == nil, blockDrag == nil, hover.column == column,
-                   !overlapsExisting(y: hover.y, blocks: blocks, height: height) {
-                    ghost(DayTimeRail.quickSpan(column: column, y: hover.y, height: height), width: geo.size.width, height: height,
-                          active: false)
+                if picking == nil, blockDrag == nil, let hoverKey, hoverKey.column == column {
+                    ghost((hoverKey.start, hoverKey.end), width: geo.size.width, height: height, active: false)
                 }
 
                 ForEach(blocks) { block in
@@ -289,6 +282,7 @@ extension DayTimeRailView {
         store.isDragging = false
         guard let drag = blockDrag else { return }
         blockDrag = nil
+        hoverKey = nil
         if drag.previewStart != drag.originalStart || drag.previewEnd != drag.originalEnd {
             store.rescheduleTask(day: dayKey, id: drag.taskID, start: drag.previewStart, end: drag.previewEnd)
         }

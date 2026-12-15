@@ -80,11 +80,9 @@ struct Theme: Equatable, Sendable {
     }
 
     var railTone: Color { sharp ? railNight : accent }
-    var headerChip: Color { todayFill }
     var railBlock: Color { tile }
     var railBorder: Color { text.opacity(sharp ? 0.72 : 0.32) }
     var railDoneBorder: Color { done.opacity(0.48) }
-    var dockRing: Color { railBorder }
     var tickHour: Color { text.opacity(0.09) }
     var tickMajorHour: Color { text.opacity(sharp ? 0.30 : 0.23) }
 
@@ -141,7 +139,6 @@ struct Theme: Equatable, Sendable {
     static let smallSize: CGFloat = 9.5
     static let planTextSize: CGFloat = 12
 
-    static let dayHeaderSize: CGFloat = 18
     static let dayTextSize: CGFloat = 13
     static let daySmallSize: CGFloat = 11
 

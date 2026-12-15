@@ -121,6 +121,24 @@ import Testing
         try? FileManager.default.removeItem(at: preview.saver.file.root)
     }
 
+    @Test func todayPreservesViewAndCommitsThePreviousDay() {
+        withStore { store in
+            store.shiftMonth(by: -1)
+            #expect(!store.navigation.shows(store.today))
+            store.goToToday()
+            #expect(store.selectedDay == nil && store.navigation.shows(store.today))
+
+            let old = PlanStats.yesterdayKey(store.today)
+            store.openDay(old)
+            let id = store.planTime(start: 480, end: 540, day: old)
+            store.draft(.day(old), text: "出发", field: .title(id))
+            store.goToToday()
+            #expect(store.selectedDay == store.todayKey && !store.isEditing)
+            #expect(store.data.tasks(on: old).first?.text == "08:00-09:00 出发")
+            #expect(store.data.tasks(on: store.todayKey).isEmpty)
+        }
+    }
+
     @Test func settingsPersistWithoutUndo() {
         withStore { store in
             store.setReferenceDate(testDate("2026-10-01"))

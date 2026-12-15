@@ -1,24 +1,14 @@
 import SwiftUI
 
-struct PageSlide: ViewModifier {
-    let store: DataStore
-    let side: CGFloat
+struct PageSlide: Transition {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let direction: Int
 
-    static let animation = Animation.spring(response: 0.32, dampingFraction: 0.86)
+    static let animation = Animation.easeOut(duration: 0.22)
 
-    func body(content: Content) -> some View {
+    func body(content: Content, phase: TransitionPhase) -> some View {
         content
-            .scaleEffect(side == 0 ? 1 : 0.985)
-            .visualEffect { [store, side] view, geo in
-                view.offset(x: side * CGFloat(MainActor.assumeIsolated { store.slideDirection }) * geo.size.width * 0.18)
-            }
-            .opacity(side == 0 ? 1 : 0)
-    }
-}
-
-extension AnyTransition {
-    @MainActor static func pageSlide(_ store: DataStore) -> AnyTransition {
-        .asymmetric(insertion: .modifier(active: PageSlide(store: store, side: 1), identity: PageSlide(store: store, side: 0)),
-                    removal: .modifier(active: PageSlide(store: store, side: -1), identity: PageSlide(store: store, side: 0)))
+            .offset(x: !reduceMotion && phase == .willAppear ? CGFloat(direction) * 24 : 0)
+            .opacity(phase.isIdentity ? 1 : 0)
     }
 }

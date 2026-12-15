@@ -91,7 +91,6 @@ enum Dates {
         return "\(c.year ?? 0)年\(c.month ?? 0)月"
     }
 
-    static func year(_ date: Date) -> Int { calendar.component(.year, from: date) }
     static func month(_ date: Date) -> Int { calendar.component(.month, from: date) }
 
     static func minute(_ date: Date) -> Int {

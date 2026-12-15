@@ -9,7 +9,7 @@ struct FocusPanelView: View {
     @State private var timeHovered = false
 
     var body: some View {
-        let chipShape = RoundedRectangle(cornerRadius: theme.corner(999), style: .continuous)
+        let chipShape = RoundedRectangle(cornerRadius: theme.badgeRadius, style: .continuous)
         VStack(spacing: Theme.planTitleGap) {
             CardHeader("沙漏") {
                 if let task = focus.boundTask {
@@ -64,7 +64,7 @@ struct FocusPanelView: View {
                 .rotationEffect(.degrees(-90)).padding(inset).opacity(progress > 0 ? 1 : 0)
             VStack(spacing: max(6, size * 0.055)) {
                 timeText(now, size: max(18, size * 0.155))
-                controlCluster(btn: btn, playBtn: playBtn, boxed: false)
+                controlCluster(btn: btn, playBtn: playBtn)
             }
             .offset(y: size * 0.02)
         }
@@ -74,15 +74,10 @@ struct FocusPanelView: View {
     }
 
     private func compactBar(at now: Date) -> some View {
-        let shape = RoundedRectangle(cornerRadius: theme.corner(999), style: .continuous)
-        return HStack(spacing: 6) {
-            timeText(now, size: 15)
-            controlCluster(btn: 16, playBtn: 19, boxed: true)
+        HStack(spacing: 5) {
+            timeText(now, size: 14)
+            controlCluster(btn: 18, playBtn: 20)
         }
-        .padding(.horizontal, 6).padding(.vertical, 4)
-        .background(shape.fill(hovered ? theme.hover.opacity(0.6) : Color.clear))
-        .onHover { hovered = $0 }
-        .animation(.easeOut(duration: 0.14), value: hovered)
     }
 
     private func timeText(_ now: Date, size: CGFloat) -> some View {
@@ -100,9 +95,8 @@ struct FocusPanelView: View {
             .help(focus.isRunning ? "暂停计时" : "开始计时")
     }
 
-    private func controlCluster(btn: CGFloat, playBtn: CGFloat, boxed: Bool) -> some View {
+    private func controlCluster(btn: CGFloat, playBtn: CGFloat) -> some View {
         let locked = focus.phase != .idle
-        let boxShape = RoundedRectangle(cornerRadius: theme.corner(999), style: .continuous)
         return HStack(spacing: 3) {
             FocusClusterButton(symbol: "minus", size: btn, help: "减 5 分钟", disabled: locked) {
                 focus.adjust(by: -5)
@@ -111,18 +105,12 @@ struct FocusPanelView: View {
                 focus.adjust(by: 5)
             }
             Hairline(vertical: true).frame(height: max(10, btn * 0.56)).padding(.horizontal, 2)
-            FocusPlayButton(running: focus.isRunning, size: playBtn) {
+            FocusClusterButton(symbol: focus.isRunning ? "pause.fill" : "play.fill", size: playBtn,
+                               help: focus.isRunning ? "暂停" : "开始", disabled: false, primary: true) {
                 focus.toggle()
             }
             FocusClusterButton(symbol: "arrow.counterclockwise", size: btn, help: "复位", disabled: !focus.canReset) {
                 focus.reset()
-            }
-        }
-        .padding(.horizontal, boxed ? 5 : 0).padding(.vertical, boxed ? 3 : 0)
-        .background {
-            if boxed {
-                boxShape.fill(theme.tile)
-                    .overlay(boxShape.strokeBorder(theme.divider, lineWidth: 0.5))
             }
         }
     }
@@ -134,6 +122,7 @@ private struct FocusClusterButton: View {
     let size: CGFloat
     let help: String
     let disabled: Bool
+    var primary = false
     let action: () -> Void
     @State private var hovered = false
 
@@ -142,41 +131,17 @@ private struct FocusClusterButton: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: max(7.5, size * 0.44), weight: .semibold))
-                .foregroundStyle(!disabled && hovered ? theme.text : theme.secondaryText)
+                .foregroundStyle(primary ? theme.onAccent : hovered ? theme.accent : theme.secondaryText)
                 .frame(width: size, height: size)
-                .background(!disabled && hovered ? theme.hover : Color.clear, in: shape)
-                .contentShape(Circle())
+                .background(primary ? theme.accent : hovered ? theme.hover : Color.clear, in: shape)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
         .animation(.easeOut(duration: 0.14), value: hovered)
         .help(help)
         .disabled(disabled)
-        .opacity(disabled ? 0.28 : 1)
-    }
-}
-
-private struct FocusPlayButton: View {
-    @Environment(\.theme) private var theme
-    let running: Bool
-    let size: CGFloat
-    let action: () -> Void
-    @State private var hovered = false
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: running ? "pause.fill" : "play.fill")
-                .font(.system(size: max(7.5, size * 0.41), weight: .semibold))
-                .foregroundStyle(running ? theme.onAccent : theme.accent)
-                .frame(width: size, height: size)
-                .background(Circle().fill(running ? theme.accent : (hovered ? theme.hover : theme.todayFill)))
-                .overlay(Circle().strokeBorder(running ? Color.clear : theme.accent.opacity(hovered ? 0.85 : 0.45), lineWidth: hovered ? 0.8 : 0.5))
-                .scaleEffect(hovered ? 1.06 : 1)
-        }
-        .buttonStyle(.plain)
-        .onHover { hovered = $0 }
-        .animation(.easeOut(duration: 0.14), value: hovered)
-        .help(running ? "暂停" : "开始")
+        .opacity(disabled ? 0.38 : primary && hovered ? 0.78 : 1)
     }
 }
 

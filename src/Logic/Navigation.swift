@@ -7,6 +7,11 @@ struct Navigation: Equatable, Sendable {
 
     init(month: Date = Date()) { self.month = month }
 
+    func shows(_ date: Date) -> Bool {
+        if let day { return day == Dates.key(date) }
+        return Dates.calendar.isDate(month, equalTo: date, toGranularity: .month)
+    }
+
     mutating func goToMonth(_ date: Date) {
         day = nil
         let (from, to) = (Dates.parts(month), Dates.parts(date))
@@ -21,9 +26,10 @@ struct Navigation: Equatable, Sendable {
 
     mutating func openDay(_ key: String) {
         guard let date = Dates.date(fromKey: key) else { return }
+        let previous = day
         goToMonth(date)
         day = key
-        direction = 1
+        direction = (previous ?? "") > key ? -1 : 1
     }
 
     mutating func showMonth(direction: Int) {

@@ -41,14 +41,6 @@ struct DayNotePanelView: View {
         }
         .onAppear { draft = note }
         .onDisappear { store.editingNote = false }
-        .onChange(of: dayKey) { old, next in
-            if focused {
-                store.setNote(draft, on: old)
-                focused = false
-                store.editingNote = false
-            }
-            draft = store.data.notes[next] ?? ""
-        }
         .onChange(of: note) { _, next in
             if !focused || draft.trimmingCharacters(in: .whitespacesAndNewlines) != next {
                 draft = next

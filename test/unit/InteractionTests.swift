@@ -67,6 +67,30 @@ import Testing
         #expect(count == 1 && !fired.isArmed)
     }
 
+    @Test func compactCalendarOpensDayAndReturnsToMonth() throws {
+        _ = NSApplication.shared
+        let size = WindowLayout.minSize
+        let store = DataStore(previewData: CalendarData(settings: AppSettings(referenceDate: "2026-08-01", style: .night)))
+        store.goToMonth(testDate("2026-08-01"))
+        let window = CalendarWindow.make(frame: NSRect(origin: NSPoint(x: -20_000, y: -20_000), size: size),
+            store: store, holidays: HolidayProvider(), reminders: TimeBoxReminder(store: store),
+            environment: EnvironmentProvider.preview()) { _ in }
+        window.orderFront(nil)
+        defer { window.orderOut(nil) }
+        pump()
+        #expect(window.appearance?.name == .darkAqua)
+        let point = NSPoint(x: 90, y: 40)
+        for count in 1...2 {
+            try send(window, .leftMouseDown, point, clicks: count)
+            try send(window, .leftMouseUp, point, clicks: count)
+        }
+        #expect(store.selectedDay == "2026-08-31")
+        let back = NSPoint(x: 57, y: size.height - 24)
+        try send(window, .leftMouseDown, back)
+        try send(window, .leftMouseUp, back)
+        #expect(wait { store.selectedDay == nil })
+    }
+
     @Test func draggingASpanStartsANewLineInTheDayPlan() throws {
         _ = NSApplication.shared
         let day = "2026-10-26"

@@ -27,7 +27,7 @@ struct MonthGridView: View {
                     }
                 }
             }
-            .id(store.displayMonth).transition(.pageSlide(store))
+            .id(store.displayMonth).transition(PageSlide(direction: store.slideDirection))
         }
         .clipped().animation(PageSlide.animation, value: store.displayMonth).onAppear { loadHolidays(month) }
         .onChange(of: store.displayMonth) { _, _ in loadHolidays(month) }
@@ -87,68 +87,49 @@ struct DayCellView: View {
     @State private var hovered = false
 
     private var helpText: String {
-        [weatherHelp, model.agenda.isEmpty ? nil : model.agenda.map { ($0.task.done ? "✓ " : "• ") + $0.text }.joined(separator: "\n")]
-            .compactMap { $0 }.joined(separator: "\n")
+        let tasks = model.agenda.map { ($0.task.done ? "✓ " : "• ") + $0.text }
+        return ([weatherHelp, model.subtext, model.note].compactMap { $0 }.filter { !$0.isEmpty } + tasks)
+            .joined(separator: "\n")
     }
 
     var body: some View {
-        cell
-            .onHover { hovered = $0 }
-            .onTapGesture(count: 2) { store.openDay(model.key) }
-            .help(helpText)
-    }
-
-    private var cell: some View {
-        ZStack(alignment: .bottomTrailing) {
-            VStack(alignment: .leading, spacing: 0) {
-                header
+        VStack(alignment: .leading, spacing: 3) {
+            header
+            HStack(alignment: .bottom, spacing: 3) {
                 if !model.note.isEmpty {
                     Text(model.note)
-                        .font(.system(size: Theme.smallSize + 1.5, design: theme.bodyDesign))
-                        .foregroundStyle(theme.text)
-                        .lineSpacing(2)
+                        .font(.system(size: Theme.daySmallSize, design: theme.bodyDesign))
+                        .foregroundStyle(theme.text).lineSpacing(2)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        .padding(.top, 4)
+                        .clipped()
+                }
+                if !model.agenda.isEmpty {
+                    let done = model.agenda.allSatisfy(\.task.done)
+                    Image(systemName: done ? "checkmark" : "circle.fill")
+                        .font(.system(size: done ? 9 : 6, weight: .bold))
+                        .foregroundStyle(done ? theme.done : theme.railTone)
+                        .frame(width: 10, height: 10)
+                        .accessibilityLabel(done ? "日程已完成" : "有日程")
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            if !model.agenda.isEmpty {
-                agendaMark
-            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         }
-        .opacity(model.inMonth ? 1 : theme.outMonthOpacity)
+        .opacity(model.inMonth || hovered || model.isToday ? 1 : theme.outMonthOpacity)
         .padding(.horizontal, Theme.cellPaddingH)
         .padding(.top, GridLayout.cellPaddingTop)
         .padding(.bottom, GridLayout.cellPaddingBottom)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(background)
         .contentShape(Rectangle())
-    }
-
-    private var agendaMark: some View {
-        let allDone = model.agenda.allSatisfy(\.task.done)
-        let tone = allDone ? theme.done : theme.railTone
-        let dotRadius: CGFloat = theme.corner(1.75)
-        let barRadius: CGFloat = theme.corner(1.5)
-        return HStack(spacing: 2.5) {
-            RoundedRectangle(cornerRadius: dotRadius, style: .continuous)
-                .fill(tone.opacity(allDone ? 0.78 : 0.85))
-                .frame(width: 3.5, height: 3.5)
-            RoundedRectangle(cornerRadius: barRadius, style: .continuous)
-                .fill(tone.opacity(allDone ? 0.45 : 0.55))
-                .frame(width: 11, height: 3)
-        }
-        .padding(.bottom, 1)
-        .allowsHitTesting(false)
+        .onHover { hovered = $0 }
+        .animation(.easeOut(duration: 0.12), value: hovered)
+        .onTapGesture(count: 2) { store.openDay(model.key) }
+        .help(helpText)
     }
 
     private var background: some View {
         let shape = RoundedRectangle(cornerRadius: theme.tileRadius, style: .continuous)
-        let border = model.isToday
-            ? theme.accent
-            : (hovered && model.inMonth
-                ? theme.accent.opacity(0.45)
-                : (model.inMonth ? theme.tileBorder : theme.outMonthBorder))
+        let border = model.inMonth ? theme.tileBorder : theme.outMonthBorder
         return ZStack {
             shape.fill(model.inMonth ? theme.tile : theme.outMonthTile)
             if model.isRest {
@@ -160,24 +141,24 @@ struct DayCellView: View {
             if hovered {
                 shape.fill(theme.hover.opacity(0.55))
             }
-            shape.strokeBorder(border, lineWidth: model.isToday ? Theme.todayBorderWidth : theme.borderWidth)
+            shape.strokeBorder(model.isToday ? theme.accent : hovered ? theme.accent.opacity(0.62) : border,
+                               lineWidth: model.isToday ? Theme.todayBorderWidth : theme.borderWidth)
         }
         .themeShadow(theme)
-        .animation(.easeOut(duration: 0.14), value: hovered)
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 5) {
-            dayNumber
+        HStack(spacing: 3) {
+            dayNumber.fixedSize()
             if let sub = model.subtext {
                 Text(sub)
                     .font(.system(size: Theme.smallSize, weight: model.isHoliday ? .medium : .regular, design: theme.bodyDesign))
-                    .foregroundStyle(model.isHoliday ? theme.weekend : theme.secondaryText)
+                    .foregroundStyle(model.isHoliday && model.isRest ? theme.weekend : theme.secondaryText)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
             if let weather {
-                WeatherIcon(kind: weather, size: 19).frame(height: GridLayout.dayRowHeight)
+                WeatherIcon(kind: weather, size: 17).frame(width: 17, height: GridLayout.dayRowHeight)
             }
         }
         .frame(height: GridLayout.dayRowHeight)

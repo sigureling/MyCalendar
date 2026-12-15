@@ -19,23 +19,23 @@ struct CalendarRootView: View {
         let hasGutter = store.data.settings.referenceDate != nil
         let leadingInset: CGFloat = hasGutter ? GridLayout.weekInset : 0
         VStack(alignment: .leading, spacing: Theme.sectionSpacing) {
-            TitleBarView()
+            TitleBarView(weather: store.selectedDay.flatMap { environment.weather[$0] })
                 .padding(.leading, leadingInset)
             PlanBarView()
                 .padding(.leading, leadingInset)
             ZStack {
                 if let day = store.selectedDay {
                     let (sun, night) = environment.dayEnvironment(dayKey: day, now: Dates.now())
-                    DayView(dayKey: day, sunrise: sun.sunrise, sunset: sun.sunset,
-                            weather: environment.weather[day], night: night)
+                    DayView(dayKey: day, sunrise: sun.sunrise, sunset: sun.sunset, night: night)
                         .padding(.leading, leadingInset)
-                        .transition(.pageSlide(store))
+                        .id(day)
+                        .transition(PageSlide(direction: store.slideDirection))
                 } else {
                     VStack(spacing: 4) {
                         WeekHeaderView(showsWeekColumn: hasGutter)
                         MonthGridView(environment: environment).frame(maxHeight: .infinity)
                     }
-                    .padding(.top, 2).transition(.pageSlide(store))
+                    .padding(.top, 2).transition(PageSlide(direction: store.slideDirection))
                 }
             }
             .frame(maxHeight: .infinity).clipped().animation(PageSlide.animation, value: store.selectedDay)

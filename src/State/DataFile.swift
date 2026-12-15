@@ -8,10 +8,21 @@ struct DataFile {
     var backupFolderURL: URL { root.appendingPathComponent("backups") }
 
     static func locateRoot() -> URL {
-        if Bundle.main.bundlePath.hasSuffix(".app") {
-            return Bundle.main.bundleURL.resolvingSymlinksInPath().deletingLastPathComponent()
+        let bundle = Bundle.main.bundleURL
+        guard bundle.pathExtension == "app" else {
+            return URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
         }
-        return URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        return root(forBundleURL: bundle)
+    }
+
+    static func root(forBundleURL url: URL) -> URL {
+        let bundle = url.resolvingSymlinksInPath()
+        let parent = bundle.deletingLastPathComponent()
+        let contents = parent.deletingLastPathComponent()
+        if parent.lastPathComponent == "Applications", contents.lastPathComponent == "Contents" {
+            return contents.deletingLastPathComponent().deletingLastPathComponent()
+        }
+        return parent
     }
 
     struct LoadResult {

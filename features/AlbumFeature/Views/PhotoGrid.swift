@@ -259,8 +259,8 @@ private struct GalleryHero: View {
                     if !cameras.isEmpty {
                         HStack(spacing: 6) {
                             ForEach(cameras, id: \.self) { cam in
-                                Text(cam).font(.system(size: 9.5, weight: .medium, design: .monospaced))
-                                    .foregroundStyle(AlbumTheme.ink.opacity(0.85))
+                                Text(cam).font(AlbumTheme.mono)
+                                    .foregroundStyle(AlbumTheme.ink)
                                     .padding(.horizontal, 8).padding(.vertical, 3)
                                     .background(AlbumTheme.canvas.opacity(0.55), in: Capsule())
                                     .overlay(Capsule().strokeBorder(AlbumTheme.border, lineWidth: 0.6))
@@ -274,7 +274,7 @@ private struct GalleryHero: View {
                         .shadow(color: .black.opacity(0.45), radius: 12, y: 2)
                         .lineLimit(1)
                     HStack(spacing: 10) {
-                        Text(summary).font(.system(size: 12, weight: .regular)).foregroundStyle(AlbumTheme.muted)
+                        Text(summary).font(AlbumTheme.font).foregroundStyle(AlbumTheme.ink)
                             .contentTransition(.numericText())
                         Spacer(minLength: 0)
                         if let specs = lead.meta?.specs, !specs.isEmpty {
@@ -305,12 +305,12 @@ private struct DayDivider: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
-            Text(AlbumText.day(day)).font(AlbumTheme.dayHeading).tracking(0.5).foregroundStyle(AlbumTheme.ink.opacity(0.92))
+            Text(AlbumText.day(day)).font(AlbumTheme.dayHeading).tracking(0.5).foregroundStyle(AlbumTheme.ink)
             Rectangle().fill(LinearGradient(colors: [AlbumTheme.brass.opacity(0.35), AlbumTheme.hairline],
                                             startPoint: .leading, endPoint: .trailing))
                 .frame(height: 0.75)
             Text(String(format: "%02d FRAMES", count)).font(AlbumTheme.eyebrow).tracking(1.6)
-                .foregroundStyle(AlbumTheme.faint).monospacedDigit()
+                .foregroundStyle(AlbumTheme.ink).monospacedDigit()
         }
     }
 }
@@ -323,8 +323,8 @@ private struct GalleryColophon: View {
             Rectangle().fill(LinearGradient(colors: [.clear, AlbumTheme.hairline], startPoint: .leading, endPoint: .trailing))
                 .frame(height: 0.5)
             Text(String(format: "FIN  ·  %02d FRAMES", count))
-                .font(.system(size: 9.5, weight: .medium, design: .monospaced)).tracking(2.2)
-                .foregroundStyle(AlbumTheme.faint.opacity(0.75)).fixedSize()
+                .font(AlbumTheme.eyebrow).tracking(2.2)
+                .foregroundStyle(AlbumTheme.ink).fixedSize()
             Rectangle().fill(LinearGradient(colors: [AlbumTheme.hairline, .clear], startPoint: .leading, endPoint: .trailing))
                 .frame(height: 0.5)
         }
@@ -344,16 +344,16 @@ private struct SelectionDock: View {
             if selected.count == 1, let item = selected.first {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 7) {
-                        Text(item.name).font(.system(size: 11.5, weight: .medium)).foregroundStyle(AlbumTheme.ink)
+                        Text(item.name).font(AlbumTheme.label).foregroundStyle(AlbumTheme.ink)
                             .lineLimit(1).truncationMode(.middle)
                         if let res = item.meta?.resolution {
-                            Text(res).font(.system(size: 10, design: .monospaced)).foregroundStyle(AlbumTheme.faint)
+                            Text(res).font(AlbumTheme.mono).foregroundStyle(AlbumTheme.ink)
                         }
                     }
                     let line = [item.meta?.camera, item.meta?.specs, item.duration.map(AlbumText.clock)]
                         .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "  ·  ")
                     if !line.isEmpty {
-                        Text(line).font(.system(size: 10, weight: .medium, design: .monospaced))
+                        Text(line).font(AlbumTheme.mono)
                             .foregroundStyle(AlbumTheme.brass.opacity(0.92)).lineLimit(1)
                     }
                 }
@@ -361,7 +361,7 @@ private struct SelectionDock: View {
             } else {
                 HStack(spacing: 7) {
                     Circle().fill(AlbumTheme.accent).frame(width: 5, height: 5)
-                    Text("已选 \(selected.count) 项").font(.system(size: 12, weight: .medium)).foregroundStyle(AlbumTheme.ink)
+                    Text("已选 \(selected.count) 项").font(AlbumTheme.font).foregroundStyle(AlbumTheme.ink)
                         .monospacedDigit()
                 }
             }
@@ -369,9 +369,9 @@ private struct SelectionDock: View {
             Button(action: onPreview) {
                 HStack(spacing: 4.5) {
                     Image(systemName: "eye").font(.system(size: 10.5, weight: .medium))
-                    Text("预览").font(.system(size: 11, weight: .medium))
+                    Text("预览").font(AlbumTheme.label)
                 }
-                .foregroundStyle(previewHover ? AlbumTheme.ink : AlbumTheme.ink.opacity(0.85))
+                .foregroundStyle(AlbumTheme.ink)
                 .padding(.horizontal, 9).padding(.vertical, 4.5)
                 .background(previewHover ? AlbumTheme.elevated : AlbumTheme.surface.opacity(0.9),
                             in: RoundedRectangle(cornerRadius: 7, style: .continuous))
@@ -381,7 +381,7 @@ private struct SelectionDock: View {
             .onHover { previewHover = $0 }
             Button(action: onClear) {
                 Image(systemName: "xmark").font(.system(size: 9.5, weight: .semibold))
-                    .foregroundStyle(clearHover ? AlbumTheme.ink : AlbumTheme.muted)
+                    .foregroundStyle(AlbumTheme.ink)
                     .frame(width: 22, height: 22)
                     .background(clearHover ? AlbumTheme.elevated : Color.clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             }
@@ -443,7 +443,7 @@ private struct PhotoCell: View {
             .overlay(alignment: .bottomLeading) {
                 if let duration = entry.duration, entry.isVideo, !hovered {
                     Label(AlbumText.clock(duration), systemImage: "play.fill")
-                        .font(.system(size: 10, weight: .semibold).monospacedDigit()).foregroundStyle(.white)
+                        .font(AlbumTheme.caption.weight(.medium).monospacedDigit()).foregroundStyle(.white)
                         .padding(.horizontal, 7).padding(.vertical, 3)
                         .background(.black.opacity(0.55), in: Capsule())
                         .padding(8)
@@ -453,7 +453,7 @@ private struct PhotoCell: View {
                 if entry.locked {
                     Image(systemName: "lock.fill").font(.system(size: 10)).foregroundStyle(.white).shadow(radius: 2).padding(8)
                 } else if let badge, hovered || mode == .contact {
-                    Text(badge).font(.system(size: 8.5, weight: .semibold, design: .monospaced)).foregroundStyle(AlbumTheme.ink)
+                    Text(badge).font(AlbumTheme.mono).foregroundStyle(AlbumTheme.ink)
                         .padding(.horizontal, 5).padding(.vertical, 2)
                         .background(AlbumTheme.canvas.opacity(0.72), in: RoundedRectangle(cornerRadius: 2.5, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 2.5, style: .continuous).strokeBorder(AlbumTheme.border, lineWidth: 0.5))
@@ -469,7 +469,7 @@ private struct PhotoCell: View {
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 } else if mode == .contact {
                     Text(String(format: "#%02d", plate))
-                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                        .font(AlbumTheme.mono)
                         .foregroundStyle(AlbumTheme.brass.opacity(0.92))
                         .padding(.horizontal, 5).padding(.vertical, 1.5)
                         .background(AlbumTheme.canvas.opacity(0.70), in: RoundedRectangle(cornerRadius: 2, style: .continuous))
@@ -501,18 +501,18 @@ private struct PhotoCell: View {
     private var captionOverlay: some View {
         VStack(alignment: .leading, spacing: 2.5) {
             HStack(alignment: .lastTextBaseline, spacing: 6) {
-                Text(entry.name).font(.system(size: 11, weight: .medium)).lineLimit(1).truncationMode(.middle)
+                Text(entry.name).font(AlbumTheme.label).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 4)
                 Text(entry.isVideo ? entry.duration.map(AlbumText.clock) ?? "" : AlbumText.day(entry.shot))
-                    .font(.system(size: 10, design: .monospaced)).monospacedDigit().opacity(0.8).fixedSize()
+                    .font(AlbumTheme.mono).monospacedDigit().fixedSize()
             }
             if let specs = entry.meta?.specs, !specs.isEmpty {
                 HStack(spacing: 6) {
-                    Text(specs).font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                    Text(specs).font(AlbumTheme.mono)
                         .foregroundStyle(AlbumTheme.brass).lineLimit(1)
                     if let cam = entry.meta?.camera {
                         Spacer(minLength: 4)
-                        Text(cam).font(.system(size: 9, design: .monospaced)).opacity(0.75).lineLimit(1)
+                        Text(cam).font(AlbumTheme.mono).lineLimit(1)
                     }
                 }
             }
@@ -531,16 +531,16 @@ private struct PhotoCell: View {
         VStack(alignment: .leading, spacing: 5) {
             Rectangle().fill(AlbumTheme.hairline).frame(height: 0.5)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(String(format: "PL.%02d", plate)).font(.system(size: 9, weight: .semibold, design: .monospaced))
+                Text(String(format: "PL.%02d", plate)).font(AlbumTheme.mono)
                     .foregroundStyle(AlbumTheme.brass.opacity(0.75))
-                Text(entry.name).font(.system(size: 11, weight: .regular)).foregroundStyle(AlbumTheme.ink.opacity(0.85))
+                Text(entry.name).font(AlbumTheme.label).foregroundStyle(AlbumTheme.ink)
                     .lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 4)
                 if let specs = entry.meta?.specs, !specs.isEmpty {
-                    Text(specs).font(.system(size: 9.5, design: .monospaced)).foregroundStyle(AlbumTheme.muted.opacity(0.9)).lineLimit(1)
+                    Text(specs).font(AlbumTheme.mono).foregroundStyle(AlbumTheme.ink).lineLimit(1)
                 } else if let duration = entry.duration, entry.isVideo {
-                    Text(AlbumText.clock(duration)).font(.system(size: 9.5, design: .monospaced))
-                        .foregroundStyle(AlbumTheme.muted.opacity(0.9))
+                    Text(AlbumText.clock(duration)).font(AlbumTheme.mono)
+                        .foregroundStyle(AlbumTheme.ink)
                 }
             }
         }

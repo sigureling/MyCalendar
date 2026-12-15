@@ -108,7 +108,7 @@ struct PaperRecView: View {
                 if let busy = client.busy {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.mini)
-                        Text(busy).font(theme.captionFont).foregroundStyle(theme.secondaryInk).lineLimit(1)
+                        Text(busy).font(theme.captionFont).foregroundStyle(theme.ink).lineLimit(1)
                     }
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(theme.surface, in: RoundedRectangle(cornerRadius: theme.smallRadius))

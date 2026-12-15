@@ -74,8 +74,8 @@ public final class ModuleWindow: NSWindow {
 
     public func present() {
         if isMiniaturized { deminiaturize(nil) }
-        makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        makeKeyAndOrderFront(nil)
     }
 
     public override func becomeKey() {

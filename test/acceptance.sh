@@ -9,7 +9,7 @@ APP=MyCalendar.app
 BIN=""
 DATA=""; BACKUPS=""
 PASS=0; FAIL=0
-BASE=""; LOG=""; PID=""; PDF_PID=""
+BASE=""; LOG=""; PID=""; HELPER_PID=""; PDF_PID=""
 
 ok()  { echo "  ✅ $1"; PASS=$((PASS+1)) }
 bad() { echo "  ❌ $1"; FAIL=$((FAIL+1)) }
@@ -55,6 +55,19 @@ stop_app() {
     PID=""
 }
 
+stop_helper() {
+    [[ -n "$HELPER_PID" ]] || return 0
+    local victim=$HELPER_PID
+    kill "$victim" 2>/dev/null
+    for _ in {1..200}; do
+        kill -0 "$victim" 2>/dev/null || break
+        sleep 0.01
+    done
+    kill -9 "$victim" 2>/dev/null
+    wait "$victim" 2>/dev/null
+    HELPER_PID=""
+}
+
 wait_log() {
     local pattern=$1 timeout=${2:-10} content
     local deadline=$(( EPOCHREALTIME + timeout ))
@@ -83,14 +96,32 @@ PYEOF
 }
 
 probe_window() {
+    local pid=${1:-$PID} mode=${2:-}
     local out
     for _ in {1..60}; do
-        out=$("$PROBE" "$PID" 2>/dev/null) && { print -r -- "$out"; return 0; }
-        kill -0 "$PID" 2>/dev/null || break
+        if out=$("$PROBE" "$pid" ${mode:+$mode} 2>/dev/null); then
+            print -r -- "$out"
+            return 0
+        fi
+        kill -0 "$pid" 2>/dev/null || break
         sleep 0.02
     done
     print -r -- "${out:-无输出}"
     return 1
+}
+
+check_module_app() {
+    local id=$1 name=$2 title=$3
+    local dir="$BASE/root/$APP/Contents/Applications/$name.app"
+    local plist="$dir/Contents/Info.plist"
+    local actual_id actual_title
+    actual_id=$(plutil -extract CFBundleIdentifier raw -o - "$plist" 2>/dev/null)
+    actual_title=$(plutil -extract CFBundleDisplayName raw -o - "$plist" 2>/dev/null)
+    if [[ -x $dir/Contents/MacOS/MyCalendar && $actual_id == "com.xiaoqinfan.mycalendar.$id" && $actual_title == "$title" ]]; then
+        ok "独立应用：$title"
+    else
+        bad "独立应用配置错误：$title"
+    fi
 }
 
 check_window() {
@@ -108,6 +139,7 @@ check_window() {
 
 cleanup() {
     stop_app
+    stop_helper
     if [[ -n "$PDF_PID" ]]; then
         kill "$PDF_PID" 2>/dev/null
         wait "$PDF_PID" 2>/dev/null
@@ -143,6 +175,21 @@ else
 fi
 
 stop_app
+
+check_module_app travel Travel 旅行
+check_module_app album Album 暗房
+check_module_app books Books 书房
+check_module_app research Research 科研
+
+HELPER="$BASE/root/$APP/Contents/Applications/Books.app/Contents/MacOS/MyCalendar"
+"$HELPER" > "$BASE/books.log" 2>&1 &
+HELPER_PID=$!
+if out=$(probe_window "$HELPER_PID" normal); then
+    ok "书房独立应用窗口：$out"
+else
+    bad "书房独立应用窗口检查失败：$out"
+fi
+stop_helper
 
 "$BIN" --verify-data > "$BASE/verify.log" 2>&1 &
 "$BIN" travel --verify-data > "$BASE/travel-verify.log" 2>&1 &

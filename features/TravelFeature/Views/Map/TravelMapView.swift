@@ -1,5 +1,6 @@
 import SwiftUI
 import MapKit
+import FeatureKit
 
 enum MapLook: String, CaseIterable, Identifiable {
     case standard, hybrid
@@ -28,7 +29,7 @@ struct TravelMapView: View {
                     if !model.isDrawingRoute {
                         Button { model.startDrawingRoute() } label: {
                             Label("连线新建旅行", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-                                .font(.callout.weight(.medium))
+                                .font(.system(size: AppTypography.body, weight: .medium))
                                 .padding(.horizontal, 12).padding(.vertical, 7)
                                 .mapChip()
                         }
@@ -42,8 +43,8 @@ struct TravelMapView: View {
                                 withAnimation(.easeInOut(duration: 0.18)) { look = item }
                             } label: {
                                 Text(item.title)
-                                    .font(.caption.weight(active ? .semibold : .regular))
-                                    .foregroundStyle(active ? .primary : .secondary)
+                                    .font(.system(size: AppTypography.caption, weight: active ? .medium : .regular))
+                                    .foregroundStyle(.primary)
                                     .padding(.horizontal, 10).padding(.vertical, 5)
                                     .background(active ? Color.primary.opacity(0.12) : .clear, in: Capsule())
                             }

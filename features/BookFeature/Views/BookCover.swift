@@ -82,10 +82,10 @@ struct BookCover: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing)
             VStack(spacing: 10) {
                 Rectangle().fill(.white.opacity(0.55)).frame(width: 40, height: theme.brutal ? 1.5 : 1)
-                Text(book.title).font(.system(size: 14, weight: theme.titleWeight, design: theme.titleDesign)).multilineTextAlignment(.center)
+                Text(book.title).font(theme.coverTitleFont).multilineTextAlignment(.center)
                     .lineLimit(4).minimumScaleFactor(0.7)
                 if let author = book.author {
-                    Text(author).font(.system(size: 10, design: theme.bodyDesign)).opacity(0.82).lineLimit(1)
+                    Text(author).font(theme.captionFont).lineLimit(1)
                 }
                 Rectangle().fill(.white.opacity(0.55)).frame(width: 40, height: theme.brutal ? 1.5 : 1)
             }

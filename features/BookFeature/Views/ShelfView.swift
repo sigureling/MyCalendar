@@ -69,8 +69,8 @@ struct ShelfView: View {
                 Image(systemName: "books.vertical").font(.system(size: 28, weight: theme.brutal ? .bold : .regular))
                     .foregroundStyle(theme.ink.opacity(0.55))
             }
-            Text("书架还空着").font(.system(size: 16, weight: theme.titleWeight, design: theme.titleDesign)).foregroundStyle(theme.ink)
-            Text("PDF").font(.system(size: 11, weight: .medium, design: .monospaced)).foregroundStyle(theme.faint)
+            Text("书架还空着").font(theme.sectionTitleFont).foregroundStyle(theme.ink)
+            Text("PDF").font(theme.monoLabelFont).foregroundStyle(theme.ink)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -78,15 +78,15 @@ struct ShelfView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("书房").font(.system(size: 23, weight: theme.titleWeight, design: theme.titleDesign)).foregroundStyle(theme.ink)
-                Text("\(store.shelf.books.count) 本").font(.system(size: 12, design: theme.bodyDesign)).foregroundStyle(theme.faint)
+                Text("书房").font(theme.pageTitleFont).foregroundStyle(theme.ink)
+                Text("\(store.shelf.books.count) 本").font(theme.bodyFont).foregroundStyle(theme.ink)
                     .contentTransition(.numericText())
             }
             if let message = store.message {
                 HStack(spacing: 6) {
-                    Text(message).font(.system(size: 11, design: theme.bodyDesign)).foregroundStyle(theme.accent).lineLimit(1)
+                    Text(message).font(theme.labelFont).foregroundStyle(theme.accent).lineLimit(1)
                     Button { store.message = nil } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)) }
-                        .buttonStyle(.plain).foregroundStyle(theme.faint)
+                        .buttonStyle(.plain).foregroundStyle(theme.ink)
                 }
                 .padding(.horizontal, 8).padding(.vertical, 3)
                 .background(theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: theme.brutal ? 0 : 99, style: .continuous))
@@ -111,7 +111,7 @@ struct ShelfView: View {
                     BookCover(book: book, image: store.cover(of: book), theme: theme) { removing = book }
                     Spacer().frame(height: 23)
                     VStack(spacing: 4) {
-                        Text(book.title).font(.system(size: 12.5, weight: theme.brutal ? .bold : .medium, design: theme.titleDesign))
+                        Text(book.title).font(theme.itemTitleFont)
                             .foregroundStyle(theme.ink).lineLimit(2)
                         bookStatus(book)
                     }
@@ -154,9 +154,9 @@ struct ShelfView: View {
 
     @ViewBuilder private func bookStatus(_ book: Book) -> some View {
         if book.openedAt == nil {
-            Text("未读").font(.system(size: 10.5, design: theme.bodyDesign)).foregroundStyle(theme.faint)
+            Text("未读").font(theme.captionFont).foregroundStyle(theme.ink)
         } else if book.currentPage >= book.pages - 1 {
-            Text("已读完").font(.system(size: 10.5, weight: theme.brutal ? .bold : .medium, design: theme.bodyDesign)).foregroundStyle(theme.accent)
+            Text("已读完").font(theme.captionFont.weight(theme.brutal ? .bold : .medium)).foregroundStyle(theme.accent)
         } else {
             let ratio = book.progress
             let barShape = RoundedRectangle(cornerRadius: theme.brutal ? 0 : 99, style: .continuous)
@@ -165,8 +165,8 @@ struct ShelfView: View {
                     barShape.fill(theme.ink.opacity(0.14)).frame(width: 34, height: 3)
                     barShape.fill(theme.accent).frame(width: max(3, 34 * ratio), height: 3)
                 }
-                Text("\(min(99, Int((ratio * 100).rounded())))%").font(.system(size: 10, design: .monospaced)).monospacedDigit()
-                    .foregroundStyle(theme.faint)
+                Text("\(min(99, Int((ratio * 100).rounded())))%").font(theme.monoCaptionFont)
+                    .foregroundStyle(theme.ink)
             }
         }
     }
@@ -187,7 +187,7 @@ private struct AddBookButton: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 Image(systemName: "plus").font(.system(size: 11, weight: .semibold))
-                Text("添加书").font(.system(size: 12.5, weight: theme.brutal ? .bold : .medium, design: theme.titleDesign))
+                Text("添加书").font(theme.itemTitleFont)
             }
             .foregroundStyle(theme.ink)
             .padding(.horizontal, 13).padding(.vertical, 5.5)

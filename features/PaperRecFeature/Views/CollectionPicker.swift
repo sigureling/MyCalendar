@@ -25,7 +25,7 @@ struct CollectionPicker: View {
         VStack(alignment: .leading, spacing: PaperStyle.s3) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(heading.title).font(theme.sheetTitleFont).foregroundStyle(theme.ink)
-                Text(heading.subtitle).font(theme.captionFont).foregroundStyle(theme.secondaryInk).lineLimit(2)
+                Text(heading.subtitle).font(theme.captionFont).foregroundStyle(theme.ink).lineLimit(2)
             }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 1) {
@@ -44,7 +44,7 @@ struct CollectionPicker: View {
             .panel(theme).frame(minHeight: 300)
             HStack {
                 if client.busy != nil { ProgressView().controlSize(.small) }
-                if let error = client.error, client.busy == nil { Text(error).font(theme.captionFont).foregroundStyle(.red).lineLimit(2) }
+                if let error = client.error, client.busy == nil { Text(error).font(theme.labelFont).foregroundStyle(.red).lineLimit(2) }
                 Spacer()
                 Button("取消", action: close).buttonStyle(PaperButtonStyle()).keyboardShortcut(.cancelAction)
                 Button(verb) { commit() }.buttonStyle(PaperButtonStyle(prominent: true)).keyboardShortcut(.defaultAction).disabled(chosen == nil || client.busy != nil)
@@ -77,7 +77,7 @@ struct CollectionPicker: View {
             chosen = key
         } label: {
             HStack(spacing: PaperStyle.s2) {
-                Image(systemName: picked ? "checkmark.circle.fill" : "circle").font(.system(size: 14)).foregroundStyle(picked ? theme.accent : theme.secondaryInk.opacity(0.6))
+                Image(systemName: picked ? "checkmark.circle.fill" : "circle").font(.system(size: 14)).foregroundStyle(picked ? theme.accent : theme.ink)
                 if let folder {
                     BranchDot(path: folder.path)
                     Text(Naming.leaf(folder.name)).foregroundStyle(theme.ink).lineLimit(1)
@@ -87,7 +87,7 @@ struct CollectionPicker: View {
                     Spacer(minLength: PaperStyle.s2)
                     Count(value: folder.direct)
                 } else {
-                    Image(systemName: "square.stack.3d.up").foregroundStyle(theme.secondaryInk)
+                    Image(systemName: "square.stack.3d.up").foregroundStyle(theme.ink)
                     Text("顶层").foregroundStyle(theme.ink)
                     Spacer()
                 }

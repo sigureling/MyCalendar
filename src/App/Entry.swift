@@ -4,6 +4,10 @@ import TravelFeature
 
 @MainActor
 public func runApp() {
+    if let module = ModuleApp.current {
+        CalendarIntegrations.runModuleApp(module, root: DataFile.locateRoot())
+        return
+    }
     let args = CommandLine.arguments
     if args.count > 1, args[1] == "travel" {
         exit(TravelCommand.run(Array(args.dropFirst(2)), root: DataFile.locateRoot()))

@@ -25,7 +25,7 @@ struct DayNotePanelView: View {
                     Text(draft).padding(.horizontal, 5)
                 }
             }
-            .font(.system(size: Theme.planTextSize + 0.5, design: theme.bodyDesign))
+            .font(.system(size: Theme.bodySize, design: theme.bodyDesign))
             .foregroundStyle(theme.text)
             .lineSpacing(4)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

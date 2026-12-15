@@ -1,5 +1,6 @@
 import SwiftUI
 import MapKit
+import FeatureKit
 
 @MainActor
 @Observable
@@ -89,7 +90,7 @@ struct MapSearchOverlay: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                Image(systemName: "magnifyingglass").foregroundStyle(.primary)
                 TextField("搜索地点（⌘F）", text: $search.query).textFieldStyle(.plain).focused($focused)
                     .onSubmit { Task { await pickHighlightedOrQuery() } }
                     .onExitCommand { clear() }
@@ -99,7 +100,7 @@ struct MapSearchOverlay: View {
                     ProgressView().controlSize(.small)
                 } else if !search.query.isEmpty || model.searchResult != nil {
                     Button { clear() } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.primary)
                     }
                     .buttonStyle(.plain).help("清除")
                 }
@@ -108,7 +109,7 @@ struct MapSearchOverlay: View {
 
             if let message = search.errorMessage {
                 Divider()
-                Text(message).font(.callout).foregroundStyle(.secondary).padding(10)
+                Text(message).font(.system(size: AppTypography.body)).foregroundStyle(.primary).padding(10)
             } else if model.searchResult == nil, focused, !search.completions.isEmpty {
                 Divider()
                 ScrollView {
@@ -119,9 +120,9 @@ struct MapSearchOverlay: View {
                                 Task { await pick(completion) }
                             } label: {
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(completion.title).lineLimit(1)
+                                    Text(completion.title).font(.system(size: AppTypography.body)).lineLimit(1)
                                     if !completion.subtitle.isEmpty {
-                                        Text(completion.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                        Text(completion.subtitle).font(.system(size: AppTypography.caption)).foregroundStyle(.primary).lineLimit(1)
                                     }
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).padding(.vertical, 6)
@@ -140,6 +141,7 @@ struct MapSearchOverlay: View {
                 resultCard(result)
             }
         }
+        .font(.system(size: AppTypography.body))
         .frame(width: 330).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.1)))
         .shadow(color: .black.opacity(0.15), radius: 8, y: 2).onAppear { search.biasRegion = { [model] in model.visibleRegion } }
@@ -149,9 +151,9 @@ struct MapSearchOverlay: View {
 
     private func resultCard(_ result: SearchResult) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(result.name).font(.headline)
+            Text(result.name).font(.system(size: AppTypography.body, weight: .medium))
             if let address = result.address {
-                Text(address).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                Text(address).font(.system(size: AppTypography.caption)).foregroundStyle(.primary).lineLimit(2)
             }
             HStack {
                 if model.isDrawingRoute {

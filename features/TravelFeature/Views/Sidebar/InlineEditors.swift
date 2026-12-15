@@ -1,4 +1,5 @@
 import SwiftUI
+import FeatureKit
 
 struct TripDatesButton: View {
     let tripID: UUID
@@ -11,8 +12,8 @@ struct TripDatesButton: View {
         let range = Fmt.shortTripRange(start: trip?.startDate, end: trip?.endDate)
         Button { editing.toggle() } label: {
             Text(range ?? "设日期")
-                .font(.caption).monospacedDigit()
-                .foregroundStyle(range == nil ? .tertiary : .secondary)
+                .font(.system(size: AppTypography.caption)).monospacedDigit()
+                .foregroundStyle(.primary)
                 .lineLimit(1)
                 .padding(.horizontal, 6).padding(.vertical, 2)
                 .background(Capsule().fill(Color.primary.opacity(hovered || editing ? 0.08 : 0)))
@@ -22,12 +23,12 @@ struct TripDatesButton: View {
         .help("设定出发 / 结束日期")
         .popover(isPresented: $editing, arrowEdge: .bottom) {
             HStack(spacing: 6) {
-                Image(systemName: "calendar").foregroundStyle(.secondary).frame(width: 16)
+                Image(systemName: "calendar").foregroundStyle(.primary).frame(width: 16)
                 OptionalDateField(placeholder: "出发日期", date: binding(\.startDate))
-                Text("–").foregroundStyle(.tertiary)
+                Text("–").foregroundStyle(.primary)
                 OptionalDateField(placeholder: "结束日期", date: binding(\.endDate), from: trip?.startDate)
             }
-            .font(.callout).padding(12)
+            .font(.system(size: AppTypography.body)).padding(12)
         }
     }
 
@@ -52,13 +53,13 @@ struct OptionalDateField: View {
                 DatePicker(placeholder, selection: Binding(get: { value }, set: { date = $0 }),
                            in: (from ?? .distantPast)..., displayedComponents: .date).labelsHidden().datePickerStyle(.field)
                 Button { date = nil } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.primary)
                 }
                 .buttonStyle(.plain).help("清除\(placeholder)")
             }
         } else {
             Button(placeholder) { date = from ?? Calendar.current.startOfDay(for: Date()) }
-                .buttonStyle(.plain).foregroundStyle(.secondary).help("设定\(placeholder)")
+                .buttonStyle(.plain).foregroundStyle(.primary).help("设定\(placeholder)")
         }
     }
 }
@@ -145,7 +146,7 @@ struct SegmentDetail: View {
                     } label: {
                         VStack(spacing: 2) {
                             Image(systemName: mode.symbolName).frame(height: 16)
-                            Text(mode.title).font(.caption2)
+                            Text(mode.title).font(.system(size: AppTypography.caption))
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 5).foregroundStyle(selected ? mode.tint : .primary)
                         .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -156,7 +157,7 @@ struct SegmentDetail: View {
                     .buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
-            Text("交通备注").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            Text("交通备注").font(.system(size: AppTypography.label)).foregroundStyle(.primary)
             NoteEditor(text: Binding(get: { store.segment(for: key)?.notes ?? "" },
                                      set: { store.updateSegment(key, mode: store.segment(for: key)?.mode, notes: $0) }),
                        placeholder: "车次、航班号、换乘或票价…", lines: 2...14)
@@ -181,8 +182,7 @@ struct ExpandableNote: View {
                    quietWhenEmpty: true, lines: expanded ? editLines : 1...1, focusRequest: expanded,
                    onBeginEditing: { setExpanded(true) },
                    onEndEditing: { setExpanded(false) })
-            .foregroundStyle(expanded ? .primary : .secondary)
-            .opacity(!expanded && isEmpty && !hovered ? 0.55 : 1)
+            .foregroundStyle(.primary)
             .allowsHitTesting(expanded)
             .overlay {
                 if !expanded {
@@ -192,7 +192,7 @@ struct ExpandableNote: View {
             }
             .overlay(alignment: .bottomTrailing) {
                 if !expanded && hidden > 0 {
-                    Text("+\(hidden) 行").font(.caption2).foregroundStyle(.tertiary).padding(.horizontal, 4)
+                    Text("+\(hidden) 行").font(.system(size: AppTypography.caption)).foregroundStyle(.primary).padding(.horizontal, 4)
                         .background(Color(nsColor: .controlBackgroundColor), in: Capsule()).padding(3).allowsHitTesting(false)
                         .transition(.opacity)
                 }

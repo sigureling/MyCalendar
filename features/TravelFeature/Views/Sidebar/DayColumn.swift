@@ -1,4 +1,5 @@
 import SwiftUI
+import FeatureKit
 
 struct DayBlock<Content: View>: View {
     let trip: Trip
@@ -21,15 +22,15 @@ struct DayBlock<Content: View>: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 4) {
-                    Text(Fmt.compactDay(day, in: trip)).font(.callout.weight(.semibold)).monospacedDigit()
-                    if overflow { Text("超出").font(.caption2).foregroundStyle(.red).help("超出结束日期") }
+                    Text(Fmt.compactDay(day, in: trip)).font(.system(size: AppTypography.body, weight: .medium)).monospacedDigit()
+                    if overflow { Text("超出").font(.system(size: AppTypography.caption)).foregroundStyle(.red).help("超出结束日期") }
                     Spacer(minLength: 0)
                     if let prev = sameStopPrevLodging, hovered {
                         Button("同上") {
                             store.setLodging(prev, night: day, in: trip.id)
                         }
                         .buttonStyle(.plain)
-                        .font(.caption2.weight(.medium))
+                        .font(.system(size: AppTypography.caption, weight: .medium))
                         .foregroundStyle(color)
                         .padding(.horizontal, 5).padding(.vertical, 1)
                         .background(color.opacity(0.14), in: Capsule())
@@ -39,10 +40,10 @@ struct DayBlock<Content: View>: View {
                     if !isDeparture { bedIcon }
                 }
                 if isDeparture {
-                    Text("离开").font(.caption).foregroundStyle(.secondary)
+                    Text("离开").font(.system(size: AppTypography.caption)).foregroundStyle(.primary)
                 } else {
                     ExpandableNote(text: lodging, editLines: 1...30, help: "当晚住宿")
-                        .font(.caption)
+                        .font(.system(size: AppTypography.caption))
                 }
             }
             .frame(width: 108, alignment: .topLeading).frame(maxHeight: .infinity, alignment: .top)
@@ -63,8 +64,8 @@ struct DayBlock<Content: View>: View {
 
     private var bedIcon: some View {
         let has = trip.lodging[day] != nil
-        return Image(systemName: has ? "bed.double.fill" : "bed.double").font(.caption)
-            .foregroundStyle(has ? AnyShapeStyle(color) : AnyShapeStyle(.tertiary)).help("当晚住宿")
+        return Image(systemName: has ? "bed.double.fill" : "bed.double").font(.system(size: AppTypography.caption))
+            .foregroundStyle(has ? AnyShapeStyle(color) : AnyShapeStyle(.primary)).help("当晚住宿")
     }
 
     private var lodging: Binding<String> {

@@ -1,4 +1,5 @@
 import SwiftUI
+import FeatureKit
 
 struct TripSection: View {
     let trip: Trip
@@ -76,7 +77,7 @@ struct TripSection: View {
                 }
                 if dayItems.isEmpty {
                     Text(emptyText(day: day, lastDay: lastDay, staying: staying?.place))
-                        .font(.caption).foregroundStyle(.secondary).padding(.top, 2)
+                        .font(.system(size: AppTypography.caption)).foregroundStyle(.primary).padding(.top, 2)
                 }
             }
             .id(DayRowID(tripID: trip.id, day: day))
@@ -110,7 +111,7 @@ struct TripSection: View {
         let all = store.allPlaces
         return HStack(spacing: 2) {
             Button { model.searchForStop(in: trip.id) } label: {
-                Label(trip.stops.isEmpty ? "添加第一站" : "添加一站", systemImage: "plus").font(.callout)
+                Label(trip.stops.isEmpty ? "添加第一站" : "添加一站", systemImage: "plus").font(.system(size: AppTypography.body))
             }
             .buttonStyle(.borderless).help("搜索新地点（⌘F）")
             if !all.isEmpty {
@@ -138,7 +139,7 @@ struct TripSection: View {
                 }
             }
         } label: {
-            Text("已有地点").font(.callout)
+            Text("已有地点").font(.system(size: AppTypography.body))
         }
         .menuStyle(.borderlessButton).fixedSize().help("从已保存的地点中选择")
     }
@@ -161,8 +162,8 @@ struct StopCard: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 NumberBadge(number: number, color: stopColor, highlighted: selected, size: 22)
-                if let flag = Geo.flag(place.countryCode) { Text(flag).font(.caption) }
-                Text(place.name).font(.body.weight(.medium)).lineLimit(2)
+                if let flag = Geo.flag(place.countryCode) { Text(flag).font(.system(size: AppTypography.caption)) }
+                Text(place.name).font(.system(size: AppTypography.body)).lineLimit(2)
                 Spacer(minLength: 0)
                 NightsStepper(nights: stop.nights, pinned: selected) { delta in
                     withAnimation(.spring(response: 0.26, dampingFraction: 0.8)) {
@@ -177,7 +178,7 @@ struct StopCard: View {
             .draggable(DragPayload.stop(stop.id).text) { Label(place.name, systemImage: "mappin").padding(6) }
             if !stop.notes.isEmpty || selected || editingNote {
                 ExpandableNote(text: notes, help: "备注", onEditingChange: { editingNote = $0 })
-                    .font(.callout).padding(.leading, 28)
+                    .font(.system(size: AppTypography.body)).padding(.leading, 28)
             }
         }
         .padding(8)
@@ -217,13 +218,13 @@ struct SegmentConnector: View {
             HStack(spacing: 6) {
                 Rectangle().fill((segment.mode?.tint ?? Color.accentColor).opacity(0.55)).frame(width: 2, height: 22).padding(.leading, 18)
                 Image(systemName: segment.mode?.symbolName ?? "questionmark.circle")
-                    .foregroundStyle(segment.mode?.tint ?? .secondary).frame(width: 16)
-                Text(segment.mode?.title ?? "交通未定").foregroundStyle(segment.mode == nil ? .secondary : .primary)
-                if !segment.notes.isEmpty { Text(segment.notes).foregroundStyle(.secondary).lineLimit(1) }
+                    .foregroundStyle(segment.mode?.tint ?? .primary).frame(width: 16)
+                Text(segment.mode?.title ?? "交通未定").foregroundStyle(.primary)
+                if !segment.notes.isEmpty { Text(segment.notes).foregroundStyle(.primary).lineLimit(1) }
                 Spacer(minLength: 0)
-                if let km, km > 0 { Text(Geo.formatKm(km)).foregroundStyle(.tertiary).monospacedDigit().help("直线距离") }
+                if let km, km > 0 { Text(Geo.formatKm(km)).foregroundStyle(.primary).monospacedDigit().help("直线距离") }
             }
-            .font(.caption).padding(.trailing, 4)
+            .font(.system(size: AppTypography.caption)).padding(.trailing, 4)
             .background(RoundedRectangle(cornerRadius: 5, style: .continuous)
                 .fill(isSelected ? Color.accentColor.opacity(0.18) : (hovered ? Color.primary.opacity(0.06) : .clear))
                 .padding(.leading, 26))
@@ -284,7 +285,7 @@ struct NightsStepper: View {
                 button("minus", -1).disabled(nights == 0).transition(.scale(scale: 0.7).combined(with: .opacity))
             }
             Text(nights == 0 ? "路过" : "\(nights) 晚")
-                .font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(.secondary)
+                .font(.system(size: AppTypography.caption)).monospacedDigit().foregroundStyle(.primary)
                 .contentTransition(.numericText())
                 .padding(.horizontal, 6).padding(.vertical, 1.5)
                 .background(Capsule().fill(Color.primary.opacity(open ? 0.09 : 0.06)))
@@ -300,7 +301,7 @@ struct NightsStepper: View {
 
     private func button(_ symbol: String, _ delta: Int) -> some View {
         Button { change(delta) } label: {
-            Image(systemName: "\(symbol).circle.fill").foregroundStyle(.secondary)
+            Image(systemName: "\(symbol).circle.fill").foregroundStyle(.primary)
         }
         .buttonStyle(.plain)
     }

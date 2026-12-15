@@ -1,8 +1,6 @@
 import SwiftUI
 import FeatureKit
 import AppKit
-import PaperRecFeature
-import TravelFeature
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -27,15 +25,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             holidays.activate()
             if !testEnvironment { environment.start(dayKey: store.todayKey) }
             registerObservers()
-            if !testEnvironment { Research.shared.start(root: DataFile.locateRoot()) }
             DebugLog.log("启动完成")
         }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         gestures?.stop()
-        Research.shared.stop()
-        Travel.shared.stop()
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

@@ -16,7 +16,7 @@ struct SunMark: View {
         let layout = compact ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 2))
         layout {
             sun
-            Text(TimePrefix.clockText(minute)).font(.system(size: Theme.daySmallSize, weight: .semibold, design: Theme.monoDesign))
+            Text(TimePrefix.clockText(minute)).font(.system(size: Theme.labelSize, weight: .medium, design: Theme.monoDesign))
                 .monospacedDigit().foregroundStyle(tone.ink).fixedSize()
         }
         .help(label).accessibilityElement(children: .ignore).accessibilityLabel(label)

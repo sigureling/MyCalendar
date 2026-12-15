@@ -8,7 +8,6 @@ struct BookTheme: Equatable {
     var wall: Color { reader.wall }
     var ink: Color { reader.ink }
     var accent: Color { reader.accent }
-    var faint: Color { ink.opacity(0.62) }
     var shelf: Color { brutal ? wall : ink.opacity(0.42) }
     var shelfEdge: Color { ink.opacity(0.64) }
     var desk: NSColor { NSColor(wall).blended(withFraction: reader.isDark ? 0.12 : 0.22, of: .black) ?? NSColor(wall) }
@@ -21,7 +20,16 @@ struct BookTheme: Equatable {
 
     var titleDesign: Font.Design { brutal ? .monospaced : .serif }
     var bodyDesign: Font.Design { brutal ? .monospaced : .rounded }
-    var titleWeight: Font.Weight { brutal ? .bold : .semibold }
+    var titleWeight: Font.Weight { brutal ? .bold : .medium }
+    var pageTitleFont: Font { .system(size: AppTypography.pageTitle, weight: titleWeight, design: titleDesign) }
+    var sectionTitleFont: Font { .system(size: AppTypography.sectionTitle, weight: titleWeight, design: titleDesign) }
+    var itemTitleFont: Font { .system(size: AppTypography.body, weight: brutal ? .bold : .medium, design: titleDesign) }
+    var coverTitleFont: Font { .system(size: AppTypography.emphasis, weight: titleWeight, design: titleDesign) }
+    var bodyFont: Font { .system(size: AppTypography.body, design: bodyDesign) }
+    var labelFont: Font { .system(size: AppTypography.label, design: bodyDesign) }
+    var monoLabelFont: Font { .system(size: AppTypography.label, weight: .medium, design: .monospaced) }
+    var captionFont: Font { .system(size: AppTypography.caption, design: bodyDesign) }
+    var monoCaptionFont: Font { .system(size: AppTypography.caption, design: .monospaced).monospacedDigit() }
     var cornerRadius: CGFloat { brutal ? 0 : 5 }
     var spineRadius: CGFloat { brutal ? 0 : 2 }
     var shelfRadius: CGFloat { brutal ? 0 : 3 }

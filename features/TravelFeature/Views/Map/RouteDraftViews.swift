@@ -1,5 +1,6 @@
 import SwiftUI
 import MapKit
+import FeatureKit
 
 struct DraftMapOverlay: View {
     @Environment(AppModel.self) private var model
@@ -42,18 +43,19 @@ struct RouteDraftPanel: View {
         let placesByID = store.placesByID
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label("连线新建旅行", systemImage: "point.topleft.down.to.point.bottomright.curvepath").font(.headline)
+                Label("连线新建旅行", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                    .font(.system(size: AppTypography.body, weight: .medium))
                 Spacer()
-                if !draft.isEmpty { Text("已连 \(draft.count) 站").font(.caption).foregroundStyle(.secondary) }
+                if !draft.isEmpty { Text("已连 \(draft.count) 站").font(.system(size: AppTypography.caption)).foregroundStyle(.primary) }
             }
             if !draft.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 4) {
                         ForEach(Array(draft.enumerated()), id: \.offset) { index, id in
-                            if index > 0 { Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.tertiary) }
+                            if index > 0 { Image(systemName: "arrow.right").font(.system(size: AppTypography.caption)).foregroundStyle(.primary) }
                             HStack(spacing: 4) {
                                 NumberBadge(number: index + 1, size: 18)
-                                Text(placesByID[id]?.name ?? "?").font(.callout).lineLimit(1)
+                                Text(placesByID[id]?.name ?? "?").font(.system(size: AppTypography.body)).lineLimit(1)
                             }
                         }
                     }

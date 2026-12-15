@@ -1,4 +1,5 @@
 import SwiftUI
+import FeatureKit
 
 struct PlacesSection: View {
     @Environment(AppModel.self) private var model
@@ -12,7 +13,7 @@ struct PlacesSection: View {
                       select: { model.showPlaces(in: nil) }) {
             Label("地点", systemImage: "mappin.and.ellipse")
             Spacer()
-            Text("\(places.count)").foregroundStyle(.secondary).monospacedDigit()
+            Text("\(places.count)").foregroundStyle(.primary).monospacedDigit()
             RowButton(symbol: "magnifyingglass", help: "搜索并保存地点（⌘F）", action: model.focusSearch)
         }
         if model.placesExpanded {
@@ -42,9 +43,9 @@ struct PlacesSection: View {
             if case .country(let code) = group.scope { Text(Geo.flag(code) ?? "🏳️").frame(width: 20) }
             Text(group.title).lineLimit(1)
             let inTrips = group.places.filter { usedPlaceIDs.contains($0.id) }.count
-            if inTrips > 0 { Text("\(inTrips) 已加入").font(.caption2).foregroundStyle(Color.accentColor) }
+            if inTrips > 0 { Text("\(inTrips) 已加入").font(.system(size: AppTypography.caption)).foregroundStyle(Color.accentColor) }
             Spacer()
-            Text("\(group.places.count)").foregroundStyle(.secondary).monospacedDigit()
+            Text("\(group.places.count)").foregroundStyle(.primary).monospacedDigit()
         }
         .padding(.leading, indent)
     }
@@ -74,9 +75,9 @@ struct PlaceRow: View {
         HStack(alignment: .top, spacing: 8) {
             PlaceDot(inTrip: !trips.isEmpty, size: 20).padding(.top, 1)
             VStack(alignment: .leading, spacing: 3) {
-                Text(place.name).lineLimit(1)
+                Text(place.name).font(.system(size: AppTypography.body)).lineLimit(1)
                 if let address = place.address, !address.isEmpty {
-                    Text(address).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(address).font(.system(size: AppTypography.caption)).foregroundStyle(.primary).lineLimit(1)
                 }
                 tags
             }
@@ -93,11 +94,11 @@ struct PlaceRow: View {
     @ViewBuilder
     private var tags: some View {
         if trips.isEmpty {
-            Tag(text: "未加入旅行", color: .secondary, filled: false)
+            Tag(text: "未加入旅行", color: .primary, filled: false)
         } else {
             HStack(spacing: 4) {
                 ForEach(trips.prefix(2)) { Tag(text: $0.name, color: .accentColor, filled: true) }
-                if trips.count > 2 { Text("+\(trips.count - 2)").font(.caption2).foregroundStyle(.secondary) }
+                if trips.count > 2 { Text("+\(trips.count - 2)").font(.system(size: AppTypography.caption)).foregroundStyle(.primary) }
             }
         }
     }
@@ -109,7 +110,7 @@ struct Tag: View {
     var filled: Bool
 
     var body: some View {
-        Text(text).font(.caption2).lineLimit(1).padding(.horizontal, 6).padding(.vertical, 1).foregroundStyle(color)
+        Text(text).font(.system(size: AppTypography.caption)).lineLimit(1).padding(.horizontal, 6).padding(.vertical, 1).foregroundStyle(color)
             .background(Capsule().fill(filled ? color.opacity(0.15) : .clear))
             .overlay(Capsule().strokeBorder(filled ? .clear : color.opacity(0.6)))
     }

@@ -52,8 +52,8 @@ private struct PlanColumn: View, @MainActor Equatable {
             CardHeader(title, done: allDone, editing: editing) {
                 if edit == .daily {
                     Button { store.addTask(edit) } label: {
-                        Image(systemName: "plus").font(.system(size: Theme.smallSize, weight: .semibold)).frame(width: 16, height: 16)
-                            .foregroundStyle(addHovered ? theme.accent : theme.secondaryText)
+                        Image(systemName: "plus").font(.system(size: Theme.captionSize, weight: .medium)).frame(width: 16, height: 16)
+                            .foregroundStyle(addHovered ? theme.accent : theme.text)
                             .background(addHovered ? theme.todayFill : theme.hover, in: addShape)
                             .overlay(addShape.strokeBorder(addHovered ? theme.accent.opacity(0.55) : Color.clear, lineWidth: 0.5))
                     }

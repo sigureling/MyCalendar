@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import FeatureKit
 
 enum AlbumTheme {
     static let canvas = Color(red: 0.055, green: 0.049, blue: 0.045)
@@ -7,22 +8,25 @@ enum AlbumTheme {
     static let elevated = Color(red: 0.138, green: 0.123, blue: 0.112)
     static let shelf = Color(red: 0.045, green: 0.040, blue: 0.037)
     static let ink = Color(red: 0.945, green: 0.914, blue: 0.859)
-    static let muted = Color(red: 0.690, green: 0.651, blue: 0.596)
-    static let faint = ink.opacity(0.48)
     static let accent = Color(red: 0.865, green: 0.435, blue: 0.255)
     static let brass = Color(red: 0.824, green: 0.667, blue: 0.435)
     static let safelight = Color(red: 0.720, green: 0.235, blue: 0.125)
     static let hairline = ink.opacity(0.10)
     static let border = ink.opacity(0.16)
 
-    static let font: Font = .system(size: 12)
-    static let mono: Font = .system(size: 10.5, weight: .medium, design: .monospaced)
-    static let eyebrow: Font = .system(size: 10, weight: .semibold, design: .monospaced)
+    static let font: Font = .system(size: AppTypography.body)
+    static let label: Font = .system(size: AppTypography.label)
+    static let serifLabel: Font = .system(size: AppTypography.label, design: .serif)
+    static let caption: Font = .system(size: AppTypography.caption)
+    static let mono: Font = .system(size: AppTypography.caption, design: .monospaced)
+    static let monoLabel: Font = .system(size: AppTypography.label, design: .monospaced)
+    static let eyebrow: Font = .system(size: AppTypography.caption, design: .monospaced)
     static let heroTitle: Font = .system(size: 38, weight: .light, design: .serif)
-    static let title: Font = .system(size: 20, weight: .regular, design: .serif)
-    static let dayHeading: Font = .system(size: 18, weight: .light, design: .serif)
-    static let row: Font = .system(size: 13.5, weight: .regular)
-    static let rowIcon: Font = .system(size: 13.5, weight: .medium)
+    static let title: Font = .system(size: AppTypography.pageTitle, weight: .regular, design: .serif)
+    static let sectionTitle: Font = .system(size: AppTypography.sectionTitle, weight: .regular, design: .serif)
+    static let dayHeading: Font = .system(size: AppTypography.sectionTitle, weight: .regular, design: .serif)
+    static let row: Font = .system(size: AppTypography.body)
+    static let rowIcon: Font = .system(size: AppTypography.emphasis, weight: .medium)
 }
 
 enum AlbumDrag {

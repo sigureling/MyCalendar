@@ -12,7 +12,6 @@ public struct ReaderStyle: Equatable {
         self.ink = ink; self.accent = accent; self.paper = paper; self.wall = wall; self.isDark = isDark; self.brutal = brutal
     }
 
-    var faint: Color { ink.opacity(0.5) }
     var fontDesign: Font.Design { brutal ? .monospaced : .serif }
     var hairline: Color { ink.opacity(isDark ? 0.20 : 0.12) }
     func surface(_ opacity: Double) -> Color { (isDark ? wall : Color(nsColor: paper)).opacity(opacity) }
@@ -60,9 +59,8 @@ public struct PDFReaderView: View {
                 .help("返回（Esc）")
             if showTitle {
                 Text(reading.title)
-                    .font(.system(size: 13, weight: .medium, design: style.fontDesign))
+                    .font(.system(size: AppTypography.body, weight: .medium, design: style.fontDesign))
                     .lineLimit(1)
-                    .opacity(0.85)
             }
             Spacer()
             pill("目录", icon: "list.bullet", iconSize: 11.5) { showingTOC.toggle() }
@@ -83,8 +81,8 @@ public struct PDFReaderView: View {
     private func pill(_ title: String, icon: String, iconSize: CGFloat, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: iconSize, weight: .semibold))
-                Text(title).font(.system(size: 12.5, weight: .medium, design: style.fontDesign))
+                Image(systemName: icon).font(.system(size: iconSize, weight: .medium))
+                Text(title).font(.system(size: AppTypography.label, weight: .medium, design: style.fontDesign))
             }
             .padding(.horizontal, 11).padding(.vertical, 5)
             .background(style.surface(0.72), in: Capsule())
@@ -125,7 +123,7 @@ public struct PDFReaderView: View {
             }
             .frame(height: 14)
         }
-        .font(.system(size: 12, design: style.fontDesign))
+        .font(.system(size: AppTypography.label, design: style.fontDesign))
         .foregroundStyle(style.ink)
         .padding(.horizontal, 18).padding(.vertical, 9)
         .background(style.surface(0.78), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -154,9 +152,9 @@ private struct TOCList: View {
         let active = entries.lastIndex { $0.chapter <= current }
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("目录").font(.system(size: 13, weight: .semibold, design: style.fontDesign)).foregroundStyle(style.ink)
+                Text("目录").font(.system(size: AppTypography.body, weight: .medium, design: style.fontDesign)).foregroundStyle(style.ink)
                 Spacer()
-                Text("\(entries.count) 章").font(.system(size: 11, design: .monospaced)).foregroundStyle(style.faint)
+                Text("\(entries.count) 章").font(.system(size: AppTypography.caption, design: .monospaced)).foregroundStyle(style.ink)
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
             Divider()
@@ -170,14 +168,14 @@ private struct TOCList: View {
                                 HStack(spacing: 8) {
                                     Circle().fill(isCurrent ? style.accent : .clear).frame(width: 5, height: 5)
                                     Text(entry.title)
-                                        .font(.system(size: entry.level == 0 ? 13 : 12, weight: isCurrent ? .semibold : .regular, design: style.fontDesign))
+                                        .font(.system(size: AppTypography.body, weight: isCurrent ? .medium : .regular, design: style.fontDesign))
                                         .foregroundStyle(isCurrent ? style.accent : style.ink)
                                         .lineLimit(2)
                                         .padding(.leading, CGFloat(min(entry.level, 3)) * 12)
                                     Spacer(minLength: 8)
                                     Text("\(entry.chapter + 1)")
-                                        .font(.system(size: 11, design: .monospaced)).monospacedDigit()
-                                        .foregroundStyle(isCurrent ? style.accent : style.faint)
+                                        .font(.system(size: AppTypography.caption, design: .monospaced)).monospacedDigit()
+                                        .foregroundStyle(isCurrent ? style.accent : style.ink)
                                 }
                                 .padding(.horizontal, 12).padding(.vertical, 6)
                                 .background(RoundedRectangle(cornerRadius: 6, style: .continuous)

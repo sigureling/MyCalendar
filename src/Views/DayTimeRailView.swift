@@ -94,9 +94,9 @@ struct DayTimeRailView: View {
                 let isMajor = DayTimeRail.hour(column: column, index: index) % 360 == 0
                 HStack(spacing: 4) {
                     Text(TimePrefix.clockText(DayTimeRail.hour(column: column, index: index)))
-                        .font(.system(size: Theme.daySmallSize, weight: isMajor ? .medium : .regular,
+                        .font(.system(size: Theme.labelSize, weight: isMajor ? .medium : .regular,
                                       design: Theme.monoDesign)).monospacedDigit()
-                        .foregroundStyle(isMajor ? theme.labelText : theme.secondaryText).frame(width: Self.labelWidth, alignment: .leading)
+                        .foregroundStyle(theme.text).frame(width: Self.labelWidth, alignment: .leading)
                         .opacity(DayTimeRail.hidesHourLabel(column: column, index: index, now: now, height: height) ? 0 : 1)
                     Rectangle().fill(isMajor ? theme.tickMajorHour : theme.tickHour).frame(height: 1)
                 }
@@ -144,7 +144,7 @@ struct DayTimeRailView: View {
         let pill = RoundedRectangle(cornerRadius: sharp ? 0 : 7, style: .continuous)
         return HStack(spacing: 0) {
             Text(TimePrefix.clockText(minute))
-                .font(.system(size: Theme.daySmallSize - 0.5, weight: .semibold, design: Theme.monoDesign)).monospacedDigit()
+                .font(.system(size: Theme.captionSize, weight: .medium, design: Theme.monoDesign)).monospacedDigit()
                 .foregroundStyle(theme.accent)
                 .frame(width: Self.labelWidth - 2, height: 15)
                 .background(theme.card.opacity(0.92), in: pill)
@@ -302,9 +302,9 @@ extension DayTimeRailView {
         let bottom = DayTimeRail.y(offset: offset + span.end - span.start, height: height)
         let shape = RoundedRectangle(cornerRadius: theme.tileRadius, style: .continuous)
         return Text(TimePrefix.rangeText(span.start, span.end, "–"))
-            .font(.system(size: active ? Theme.daySmallSize : Theme.smallSize, weight: active ? .semibold : .medium,
+            .font(.system(size: Theme.captionSize, weight: active ? .medium : .regular,
                           design: Theme.monoDesign)).monospacedDigit()
-            .foregroundStyle(active ? theme.accent : theme.secondaryText)
+            .foregroundStyle(active ? theme.accent : theme.text)
             .lineLimit(1).minimumScaleFactor(active ? 0.8 : 1)
             .padding(.horizontal, 8).padding(.top, active ? 2 : 3)
             .frame(width: width - 1, height: max(8, bottom - top), alignment: .topLeading)
@@ -357,27 +357,26 @@ private struct RailBlockView: View {
                         if editing {
                             HStack(spacing: 5) {
                                 TaskEditorView(initialText: store.editText ?? block.span.body, caretLine: nil, target: target, store: store,
-                                               field: .title(block.task.id), fontSize: compact ? Theme.planTextSize : Theme.dayTextSize,
-                                               fontWeight: .medium)
+                                               field: .title(block.task.id))
                                     .frame(height: max(18, geo.size.height - (compact ? 0 : 3)))
                                 if geo.size.width >= 165 {
-                                    timeText(time, size: Theme.smallSize, done: false).fixedSize().lineLimit(1)
+                                    timeText(time, size: Theme.captionSize, done: false).fixedSize().lineLimit(1)
                                 }
                             }
                             .padding(.top, compact ? 0 : 3)
                         } else if compact {
                             HStack(spacing: 6) {
-                                titleText(displayTitle, size: Theme.planTextSize, done: done).lineLimit(layout.lines)
+                                titleText(displayTitle, size: Theme.bodySize, done: done).lineLimit(layout.lines)
                                 Spacer(minLength: 4)
                                 if geo.size.width >= 165 && (!hovered || dragging) {
-                                    timeText(time, size: Theme.smallSize, done: done).lineLimit(1)
+                                    timeText(time, size: Theme.captionSize, done: done).lineLimit(1)
                                 }
                             }
                         } else {
                             VStack(alignment: .leading, spacing: 2) {
-                                titleText(displayTitle, size: Theme.dayTextSize, done: done)
+                                titleText(displayTitle, size: Theme.bodySize, done: done)
                                     .lineLimit(layout.lines)
-                                timeText(time, size: Theme.daySmallSize, done: done).lineLimit(1)
+                                timeText(time, size: Theme.captionSize, done: done).lineLimit(1)
                             }
                             .padding(.top, 4)
                         }
@@ -398,7 +397,7 @@ private struct RailBlockView: View {
 
                 if hovered && !editing && !dragging && block.first && geo.size.height >= 16 {
                     Button { store.removeTask(TaskReference(target: target, id: block.task.id)) } label: {
-                        Image(systemName: "trash").font(.system(size: 8.5, weight: .semibold)).foregroundStyle(theme.secondaryText)
+                        Image(systemName: "trash").font(.system(size: 8.5, weight: .medium)).foregroundStyle(theme.text)
                             .frame(width: 16, height: 16)
                             .background(theme.railBlock.opacity(0.88),
                                         in: RoundedRectangle(cornerRadius: theme.corner(theme.badgeRadius + 1), style: .continuous))
@@ -479,8 +478,8 @@ private struct RailBlockView: View {
     }
 
     private func titleText(_ text: String, size: CGFloat, done: Bool) -> some View {
-        Text(text).font(.system(size: size, weight: .medium, design: theme.bodyDesign))
-            .strikethrough(done, color: theme.doneText).foregroundStyle(done ? theme.doneText : theme.text)
+        Text(text).font(.system(size: size, design: theme.bodyDesign))
+            .strikethrough(done, color: theme.text).foregroundStyle(theme.text)
     }
 
     private func titleLayout(height: CGFloat) -> (compact: Bool, lines: Int) {
@@ -488,14 +487,14 @@ private struct RailBlockView: View {
             let font = theme.nsFont(size: size, weight: weight)
             return (font.ascender - font.descender + font.leading).rounded(.up)
         }
-        let stackedLines = Int((height - 6 - lineHeight(Theme.daySmallSize, weight: .regular)) / lineHeight(Theme.dayTextSize))
+        let stackedLines = Int((height - 6 - lineHeight(Theme.captionSize)) / lineHeight(Theme.bodySize))
         if stackedLines >= 2 { return (false, stackedLines) }
-        return (true, max(1, Int(height / lineHeight(Theme.planTextSize))))
+        return (true, max(1, Int(height / lineHeight(Theme.bodySize))))
     }
 
     private func timeText(_ value: String, size: CGFloat, done: Bool) -> some View {
         Text(value).font(.system(size: size, design: Theme.monoDesign)).monospacedDigit()
-            .foregroundStyle(done ? theme.doneText : theme.timeText)
+            .foregroundStyle(theme.text)
     }
 }
 

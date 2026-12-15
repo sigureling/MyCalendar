@@ -1,4 +1,5 @@
 import AppKit
+import FeatureKit
 import SwiftUI
 
 struct Theme: Equatable, Sendable {
@@ -30,7 +31,7 @@ struct Theme: Equatable, Sendable {
 
     var isDark: Bool { style == .night }
     var sharp: Bool { style == .brutal }
-    var titleWeight: Font.Weight { sharp ? .black : .bold }
+    var titleWeight: Font.Weight { sharp ? .bold : .semibold }
     var windowRadius: CGFloat { sharp ? 2 : 8 }
     var tileRadius: CGFloat { sharp ? 0 : 5 }
     var badgeRadius: CGFloat { corner(3) }
@@ -44,7 +45,6 @@ struct Theme: Equatable, Sendable {
     var tileShadow: Color { sharp ? text.opacity(0.48) : .black.opacity(isDark ? 0.22 : 0.08) }
     var shadowRadius: CGFloat { sharp ? 0 : 1.5 }
     var shadowOffset: CGSize { sharp ? CGSize(width: 2, height: 2) : CGSize(width: 0, height: 1) }
-    var outMonthOpacity: Double { isDark ? 0.70 : 0.64 }
 
     static let todayBorderWidth: CGFloat = 1.5
     static let monoDesign: Font.Design = .monospaced
@@ -54,9 +54,6 @@ struct Theme: Equatable, Sendable {
     var todayFill: Color { highlight.opacity(isDark ? 0.17 : 0.26) }
     var hover: Color { highlight.opacity(0.15) }
     var controlFill: Color { text.opacity(0.07) }
-    var labelText: Color { text.opacity(0.84) }
-    var doneText: Color { secondaryText.opacity(0.85) }
-    var timeText: Color { text.opacity(0.80) }
     var faint: Color { text.opacity(sharp ? 0.18 : 0.13) }
     var onAccent: Color { tile }
     var popoverBackground: Color { card }
@@ -71,11 +68,11 @@ struct Theme: Equatable, Sendable {
     var blush: Color { weekend.opacity(0.28) }
     var sunrise: SunTone {
         SunTone(disc: Gradient(colors: [Self.rgb(0xFFDE87), sunFlat]), ray: sunFlat,
-                water: sunFlat.opacity(0.64), glow: sunFlat.opacity(0.32), ink: labelText)
+                water: sunFlat.opacity(0.64), glow: sunFlat.opacity(0.32), ink: text)
     }
     var sunset: SunTone {
         SunTone(disc: Gradient(colors: [sunFlat, railAfternoon]), ray: railAfternoon,
-                water: railAfternoon.opacity(0.55), glow: railAfternoon.opacity(0.26), ink: labelText)
+                water: railAfternoon.opacity(0.55), glow: railAfternoon.opacity(0.26), ink: text)
     }
 
     var railTone: Color { sharp ? railNight : accent }
@@ -130,16 +127,11 @@ struct Theme: Equatable, Sendable {
         }
     }
 
-    static let titleSize: CGFloat = 21
-    static let titleYearSize: CGFloat = 13.5
-    static let dayNumberSize: CGFloat = 13.5
-    static let todayNumberSize: CGFloat = 12
-    static let labelSize: CGFloat = 11.5
-    static let smallSize: CGFloat = 9.5
-    static let planTextSize: CGFloat = 12
-
-    static let dayTextSize: CGFloat = 13
-    static let daySmallSize: CGFloat = 11
+    static let titleSize = AppTypography.pageTitle
+    static let emphasisSize = AppTypography.emphasis
+    static let bodySize = AppTypography.body
+    static let labelSize = AppTypography.label
+    static let captionSize = AppTypography.caption
 
     static let outerPaddingH: CGFloat = 16
     static let outerPaddingV: CGFloat = 12
@@ -237,12 +229,12 @@ struct CardHeader<Trailing: View>: View {
         let lineTint = editing ? theme.accent.opacity(0.45) : (done ? theme.done.opacity(0.42) : nil)
         VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .center, spacing: 4) {
-                Text(title).font(.system(size: Theme.labelSize, weight: .semibold, design: Theme.monoDesign))
-                    .foregroundStyle(theme.labelText).lineLimit(1)
+                Text(title).font(.system(size: Theme.labelSize, weight: .medium, design: Theme.monoDesign))
+                    .foregroundStyle(theme.text).lineLimit(1)
                 trailing()
                 if done && !editing {
                     Image(systemName: "checkmark.seal.fill")
-                        .font(.system(size: 10.5, weight: .semibold))
+                        .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(theme.done)
                         .transition(.scale(scale: 0.4).combined(with: .opacity))
                         .help("全部达成")

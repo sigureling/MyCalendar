@@ -180,14 +180,14 @@ private struct PaperRow: View {
                 if !item.yearText.isEmpty {
                     Text(item.yearText)
                         .font(theme.monoCaptionFont)
-                        .foregroundStyle(selected ? theme.accent : theme.secondaryInk)
+                        .foregroundStyle(selected ? theme.accent : theme.ink)
                         .fixedSize()
                 }
             }
             if !item.firstAuthor.isEmpty {
                 Text(item.firstAuthor)
                     .font(theme.captionFont)
-                    .foregroundStyle(theme.secondaryInk)
+                    .foregroundStyle(theme.ink)
                     .lineLimit(1)
             }
             if let path = item.pdfPath { FigureStrip(path: path) }

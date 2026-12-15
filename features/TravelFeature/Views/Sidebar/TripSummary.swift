@@ -1,4 +1,5 @@
 import SwiftUI
+import FeatureKit
 
 struct TripSummary: View {
     let trip: Trip
@@ -34,10 +35,10 @@ struct TripSummary: View {
             Spacer(minLength: 0)
             if trip.displayedNights > 0 {
                 stat("bed.double", "\(s.lodgedNights)/\(trip.displayedNights)")
-                    .foregroundStyle(s.lodgedNights == trip.displayedNights ? Color.green : Color.secondary).help("已填写住宿的晚数")
+                    .foregroundStyle(s.lodgedNights == trip.displayedNights ? Color.green : Color.primary).help("已填写住宿的晚数")
             }
         }
-        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        .font(.system(size: AppTypography.caption)).foregroundStyle(.primary).lineLimit(1)
     }
 
     @ViewBuilder
@@ -51,7 +52,7 @@ struct TripSummary: View {
                         .help("\(mode.title) \(s.modeCounts[mode] ?? 0) 段")
                 }
                 if s.undecidedSegments > 0 {
-                    Label("\(s.undecidedSegments) 段未定", systemImage: "questionmark.circle").foregroundStyle(.secondary)
+                    Label("\(s.undecidedSegments) 段未定", systemImage: "questionmark.circle").foregroundStyle(.primary)
                 }
                 Spacer(minLength: 0)
                 if unplanned != 0 {
@@ -69,7 +70,7 @@ struct TripSummary: View {
                     .help("调整结束日期以匹配已安排晚数")
                 }
             }
-            .font(.caption).labelStyle(CompactLabelStyle())
+            .font(.system(size: AppTypography.caption)).labelStyle(CompactLabelStyle())
         }
     }
 
@@ -117,7 +118,7 @@ struct NightsBar: View {
                         .overlay {
                             if barWidth > 34 {
                                 Text(stop.nights > 0 ? "\(index + 1) · \(stop.nights)" : "")
-                                    .font(.system(size: 9, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                                    .font(.system(size: AppTypography.caption, weight: .medium)).foregroundStyle(.white).lineLimit(1)
                             }
                         }
                         .help("\(index + 1). \(name) · \(stop.nights == 0 ? "当天离开" : "\(stop.nights) 晚")")

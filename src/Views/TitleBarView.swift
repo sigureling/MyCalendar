@@ -27,12 +27,12 @@ struct TitleBarView: View {
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text(verbatim: "\(month.year)年")
-                        .font(.system(size: Theme.titleYearSize, weight: .medium, design: Theme.monoDesign))
-                        .foregroundStyle(theme.secondaryText)
+                        .font(.system(size: Theme.emphasisSize, weight: .regular, design: Theme.monoDesign))
+                        .foregroundStyle(theme.text)
                     Text(heading?.date ?? "\(month.month)月")
                         .font(.system(size: Theme.titleSize, weight: theme.titleWeight, design: theme.titleDesign))
-                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(theme.secondaryText)
+                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(theme.text)
                 }
                 .monospacedDigit().contentTransition(reduceMotion ? .opacity : .numericText())
                 .animation(.easeOut(duration: 0.18), value: store.displayMonth)
@@ -45,16 +45,16 @@ struct TitleBarView: View {
                 }.environment(\.theme, theme)
             }
             if let heading {
-                Text(heading.weekday).foregroundStyle(theme.secondaryText)
+                Text(heading.weekday).foregroundStyle(theme.text)
                 if let weather {
                     Hairline(vertical: true).frame(height: 14)
                     WeatherIcon(kind: weather, size: 18)
-                    Text(weather.label).foregroundStyle(theme.secondaryText)
+                    Text(weather.label).foregroundStyle(theme.text)
                 }
             }
             if !store.navigation.shows(store.today) {
                 Button("今天") { store.goToToday() }
-                    .fontWeight(.semibold).foregroundStyle(theme.accent)
+                    .fontWeight(.medium).foregroundStyle(theme.accent)
                     .padding(.horizontal, 7).frame(height: 21)
                     .background(theme.todayFill, in: RoundedRectangle(cornerRadius: theme.badgeRadius))
             }
@@ -89,7 +89,7 @@ struct TitleBarView: View {
                 ThemePickerView(store: store).environment(\.theme, theme)
             }
         }
-        .font(.system(size: Theme.labelSize, weight: .medium, design: theme.bodyDesign))
+        .font(.system(size: Theme.labelSize, weight: .regular, design: theme.bodyDesign))
         .lineLimit(1).foregroundStyle(theme.text).buttonStyle(CalendarButtonStyle())
         .frame(height: Theme.titleBarHeight)
         .animation(.easeOut(duration: 0.16), value: focus.isRunning)
@@ -133,7 +133,7 @@ struct MonthPickerView: View {
                 Button { yearOffset -= 1 } label: { Image(systemName: "chevron.left").frame(width: 24, height: 24) }
                     .accessibilityLabel("上一年")
                 Spacer()
-                Text(verbatim: "\(year)年").fontWeight(.semibold).foregroundStyle(theme.text)
+                Text(verbatim: "\(year)年").fontWeight(.medium).foregroundStyle(theme.text)
                 Spacer()
                 Button { yearOffset += 1 } label: { Image(systemName: "chevron.right").frame(width: 24, height: 24) }
                     .accessibilityLabel("下一年")
@@ -153,7 +153,7 @@ struct MonthPickerView: View {
                 }
             }
         }
-        .font(.system(size: Theme.dayTextSize, design: Theme.monoDesign))
+        .font(.system(size: Theme.bodySize, design: Theme.monoDesign))
         .padding(14).frame(width: 240).background(theme.card)
     }
 }
@@ -164,7 +164,7 @@ private struct SaveFailureBadge: View {
 
     var body: some View {
         if let error = saver.failure {
-            Text("保存失败").font(.system(size: Theme.smallSize, design: theme.bodyDesign)).foregroundStyle(theme.accent).help(error)
+            Text("保存失败").font(.system(size: Theme.captionSize, design: theme.bodyDesign)).foregroundStyle(theme.accent).help(error)
         }
     }
 }

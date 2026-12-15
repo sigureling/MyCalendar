@@ -12,19 +12,19 @@ struct AmbientControl: View {
                     .shadow(color: theme.cozyShadow, radius: theme.shadowRadius == 0 ? 0 : 2,
                             x: theme.shadowOffset.width, y: theme.shadowOffset.height).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("雨声").font(.system(size: Theme.dayTextSize, weight: .semibold, design: theme.bodyDesign))
+                    Text("雨声").font(.system(size: Theme.bodySize, design: theme.bodyDesign))
                         .foregroundStyle(theme.text)
                     HStack(spacing: 6) {
                         Image(systemName: "speaker.fill")
                         VolumeBar(value: $player.volume, active: player.isPlaying).help("雨声音量")
                         Image(systemName: "speaker.wave.3.fill")
                     }
-                    .font(.system(size: 9)).foregroundStyle(theme.secondaryText)
+                    .font(.system(size: 9)).foregroundStyle(theme.text)
                 }
             }
             .animation(.spring(response: 0.28, dampingFraction: 0.76), value: player.isPlaying)
             if let error = player.error {
-                Text(error).font(.system(size: Theme.daySmallSize, design: theme.bodyDesign)).foregroundStyle(theme.secondaryText)
+                Text(error).font(.system(size: Theme.captionSize, design: theme.bodyDesign)).foregroundStyle(theme.text)
             }
         }
         .padding(Theme.planPaddingH).tileStyle()

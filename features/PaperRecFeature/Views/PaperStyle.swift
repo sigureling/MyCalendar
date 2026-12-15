@@ -33,8 +33,6 @@ public struct PaperTheme: Equatable, Sendable {
     public var accent: Color { Color(nsColor: accentColor) }
     public var ink: Color { Color(nsColor: inkColor) }
     public var reader: ReaderStyle { ReaderStyle(ink: ink, accent: accent, paper: cardColor, wall: canvas, isDark: isDark, brutal: isBrutal) }
-    var secondaryInk: Color { ink.opacity(0.60) }
-    var faintInk: Color { ink.opacity(0.36) }
     public var canvas: Color { Color(nsColor: paperColor) }
     var surface: Color { Color(nsColor: cardColor) }
     public var shelf: Color { Color(nsColor: shelfColor) }
@@ -45,13 +43,15 @@ public struct PaperTheme: Equatable, Sendable {
     var shadow: Color { Color.black.opacity(shadowOpacity) }
 
     private var titleDesign: Font.Design { isBrutal ? .monospaced : .serif }
-    var sheetTitleFont: Font { .system(size: 17, weight: isBrutal ? .heavy : .semibold, design: titleDesign) }
-    var titleFont: Font { .system(size: isBrutal ? 20 : 22, weight: isBrutal ? .heavy : .semibold, design: titleDesign) }
-    var paperTitleFont: Font { .system(size: isBrutal ? 15 : 15.5, weight: .semibold, design: isBrutal ? .default : .serif) }
-    var headingFont: Font { .system(size: 11, weight: .semibold, design: isBrutal ? .monospaced : .default) }
-    var bodyFont: Font { .system(size: 13) }
-    var captionFont: Font { .system(size: 12) }
-    var monoCaptionFont: Font { .system(size: 11, weight: .medium, design: .monospaced).monospacedDigit() }
+    private var titleWeight: Font.Weight { isBrutal ? .bold : .medium }
+    var sheetTitleFont: Font { .system(size: AppTypography.sectionTitle, weight: isBrutal ? .semibold : .medium, design: titleDesign) }
+    var titleFont: Font { .system(size: AppTypography.pageTitle, weight: titleWeight, design: titleDesign) }
+    var paperTitleFont: Font { .system(size: AppTypography.sectionTitle, weight: isBrutal ? .semibold : .medium, design: isBrutal ? .default : .serif) }
+    var headingFont: Font { .system(size: AppTypography.label, weight: .medium, design: isBrutal ? .monospaced : .default) }
+    var labelFont: Font { .system(size: AppTypography.label) }
+    var bodyFont: Font { .system(size: AppTypography.body) }
+    var captionFont: Font { .system(size: AppTypography.caption) }
+    var monoCaptionFont: Font { .system(size: AppTypography.caption, design: .monospaced).monospacedDigit() }
 
     public static let fallback = PaperTheme(isDark: false, paperColor: tone(light: (0.965, 0.945, 0.905), dark: (0.110, 0.098, 0.086)),
         cardColor: tone(light: (0.995, 0.988, 0.968), dark: (0.152, 0.137, 0.119)),
@@ -99,7 +99,7 @@ struct PaneHeader<Actions: View>: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(theme.titleFont).foregroundStyle(theme.ink).lineLimit(1)
                 if !subtitle.isEmpty {
-                    Text(subtitle).font(theme.captionFont).foregroundStyle(theme.secondaryInk).lineLimit(1).truncationMode(.middle)
+                    Text(subtitle).font(theme.captionFont).foregroundStyle(theme.ink).lineLimit(1).truncationMode(.middle)
                 }
             }
             Spacer(minLength: PaperStyle.s4)
@@ -132,7 +132,7 @@ struct PaperButtonStyle: ButtonStyle {
         }
         let border: Color = prominent ? theme.accent : (hovered ? theme.ink.opacity(0.32) : theme.line)
         configuration.label
-            .font(compact ? theme.captionFont.weight(.medium) : theme.bodyFont.weight(.medium))
+            .font(compact ? theme.labelFont : theme.bodyFont)
             .foregroundStyle(prominent ? theme.surface : theme.ink)
             .padding(.horizontal, compact ? 9 : 11)
             .padding(.vertical, compact ? 4 : 5.5)
@@ -158,7 +158,7 @@ struct PaperIconButton: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: theme.smallRadius, style: .continuous)
         let framed = label != nil
-        let fg: Color = hovered ? (destructive ? theme.accent : theme.ink) : (framed ? theme.ink.opacity(0.78) : theme.secondaryInk)
+        let fg: Color = hovered ? (destructive ? theme.accent : theme.ink) : theme.ink
         let bg: Color = if framed {
             hovered ? (destructive ? theme.wash : theme.surface) : theme.surface.opacity(0.68)
         } else {
@@ -183,7 +183,7 @@ struct PaperIconButton: View {
         .overlay(alignment: .top) {
             if hovered, let label {
                 Text(label)
-                    .font(theme.captionFont.weight(.medium))
+                    .font(theme.labelFont)
                     .foregroundStyle(destructive ? theme.accent : theme.ink)
                     .fixedSize()
                     .padding(.horizontal, 8)
@@ -212,7 +212,7 @@ struct PaperErrorStrip: View {
     var body: some View {
         HStack(spacing: PaperStyle.s2) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-            Text(message).font(theme.captionFont).foregroundStyle(theme.ink).textSelection(.enabled).lineLimit(2)
+            Text(message).font(theme.labelFont).foregroundStyle(theme.ink).textSelection(.enabled).lineLimit(2)
             Spacer()
             if let retry { Button("重试", action: retry).buttonStyle(PaperButtonStyle(compact: true)) }
             if let dismiss {
@@ -240,6 +240,6 @@ struct Count: View {
     @Environment(\.paperTheme) private var theme
     let value: Int
     var body: some View {
-        if value > 0 { Text(value.formatted()).font(theme.monoCaptionFont).foregroundStyle(theme.secondaryInk) }
+        if value > 0 { Text(value.formatted()).font(theme.monoCaptionFont).foregroundStyle(theme.ink) }
     }
 }

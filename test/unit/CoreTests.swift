@@ -4,6 +4,20 @@ import Testing
 
 @Suite @MainActor struct CoreTests {
 
+    @Test func moduleAppsUseOwnBundlesAndRoot() {
+        #expect(ModuleApp.allCases.map(\.title) == ["旅行", "暗房", "书房", "科研"])
+        #expect(ModuleApp.allCases.map(\.bundleName) == ["Travel", "Album", "Books", "Research"])
+        #expect(ModuleApp.allCases.map(\.bundleIdentifier) == [
+            "com.xiaoqinfan.mycalendar.travel", "com.xiaoqinfan.mycalendar.album",
+            "com.xiaoqinfan.mycalendar.books", "com.xiaoqinfan.mycalendar.research",
+        ])
+        #expect(ModuleApp.style(in: ["--style", "night"]) == .night)
+        #expect(ModuleApp.style(in: []) == nil)
+        let root = "/example/MyCalendar"
+        #expect(DataFile.root(forBundleURL: URL(fileURLWithPath: "\(root)/MyCalendar.app")).path == root)
+        #expect(DataFile.root(forBundleURL: URL(fileURLWithPath: "\(root)/MyCalendar.app/Contents/Applications/Research.app")).path == root)
+    }
+
     @Test func reconcileLines() {
         let a = TaskItem(text: "a", done: true)
         let b = TaskItem(text: "b")

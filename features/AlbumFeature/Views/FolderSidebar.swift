@@ -40,9 +40,9 @@ struct FolderSidebar: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 7) {
                 Circle().fill(AlbumTheme.accent).frame(width: 6, height: 6).shadow(color: AlbumTheme.accent.opacity(0.85), radius: 5)
-                Text("DARKROOM").font(.system(size: 11, weight: .semibold, design: .monospaced)).tracking(2.6).foregroundStyle(AlbumTheme.ink)
+                Text("DARKROOM").font(AlbumTheme.monoLabel).tracking(2.6).foregroundStyle(AlbumTheme.ink)
                 Spacer(minLength: 0)
-                Text("暗房").font(.system(size: 11, weight: .regular, design: .serif)).foregroundStyle(AlbumTheme.brass.opacity(0.85))
+                Text("暗房").font(AlbumTheme.serifLabel).foregroundStyle(AlbumTheme.brass.opacity(0.85))
             }
             Rectangle().fill(LinearGradient(colors: [AlbumTheme.brass.opacity(0.45), AlbumTheme.hairline, .clear],
                                             startPoint: .leading, endPoint: .trailing))
@@ -54,7 +54,7 @@ struct FolderSidebar: View {
     private func heading(index: String, title: String) -> some View {
         HStack(spacing: 6) {
             Text(index).font(AlbumTheme.eyebrow).foregroundStyle(AlbumTheme.brass.opacity(0.75))
-            Text(title).font(.system(size: 11.5, weight: .semibold)).tracking(0.8).foregroundStyle(AlbumTheme.muted)
+            Text(title).font(AlbumTheme.label.weight(.medium)).tracking(0.8).foregroundStyle(AlbumTheme.ink)
         }
         .textCase(nil)
         .padding(.top, 8).padding(.bottom, 2)
@@ -67,7 +67,7 @@ struct FolderSidebar: View {
             Image(systemName: symbol).font(AlbumTheme.rowIcon)
                 .foregroundStyle(active ? AlbumTheme.accent : AlbumTheme.brass.opacity(0.72)).frame(width: 16)
             Text(folder.name).font(AlbumTheme.row.weight(active ? .medium : .regular))
-                .foregroundStyle(active ? AlbumTheme.ink : AlbumTheme.ink.opacity(0.82)).lineLimit(1)
+                .foregroundStyle(AlbumTheme.ink).lineLimit(1)
             Spacer(minLength: 0)
             if active { Circle().fill(AlbumTheme.accent).frame(width: 4, height: 4) }
         }
@@ -102,8 +102,8 @@ private struct SidebarAddButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "plus").font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(hovered ? AlbumTheme.ink : AlbumTheme.muted)
+            Image(systemName: "plus").font(.system(size: 10, weight: .medium))
+                .foregroundStyle(AlbumTheme.ink)
                 .frame(width: 18, height: 18)
                 .background(hovered ? AlbumTheme.elevated : Color.clear, in: Circle())
                 .overlay(Circle().strokeBorder(hovered ? AlbumTheme.border : Color.clear, lineWidth: 0.6))

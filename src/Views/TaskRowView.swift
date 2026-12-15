@@ -28,9 +28,9 @@ private struct TaskRowView: View {
         let done = line.task.done
         HStack(spacing: 4) {
             DoneCircle(done: done) { store.toggle(.backlog, id: line.id) }
-            Text(line.text).font(.system(size: Theme.planTextSize, design: theme.bodyDesign))
-                .foregroundStyle(done ? theme.doneText : theme.text)
-                .strikethrough(done, color: theme.doneText).lineLimit(1).help(line.text)
+            Text(line.text).font(.system(size: Theme.bodySize, design: theme.bodyDesign))
+                .foregroundStyle(theme.text)
+                .strikethrough(done, color: theme.text).lineLimit(1).help(line.text)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { store.beginEditing(.backlog, line: line.index) }

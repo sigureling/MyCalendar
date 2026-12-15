@@ -30,7 +30,7 @@ struct OnlinePane: View {
                         }
                     } label: {
                         Label(section?.name ?? "栏目", systemImage: "square.grid.2x2")
-                            .font(theme.captionFont.weight(.medium))
+                            .font(theme.labelFont.weight(.medium))
                             .foregroundStyle(theme.ink)
                             .padding(.horizontal, 9).padding(.vertical, 4)
                             .background(theme.surface.opacity(0.85), in: RoundedRectangle(cornerRadius: theme.smallRadius, style: .continuous))

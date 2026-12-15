@@ -29,7 +29,7 @@ private struct StyleCard: View {
                 HStack(spacing: 4) {
                     ForEach(14...16, id: \.self) { day in
                         VStack(spacing: 4) {
-                            Text("\(day)").font(.system(size: 12, weight: .semibold, design: Theme.monoDesign))
+                            Text("\(day)").font(.system(size: Theme.emphasisSize, weight: .medium, design: Theme.monoDesign))
                                 .foregroundStyle(day == 14 ? preview.onAccent : day == 16 ? preview.weekend : preview.text)
                                 .frame(width: 21, height: 18)
                                 .background(day == 14 ? preview.accent : Color.clear, in: shape)
@@ -41,7 +41,7 @@ private struct StyleCard: View {
                     }
                 }
                 HStack {
-                    Text(preview.style.title).font(.system(size: 12, weight: .semibold, design: preview.titleDesign))
+                    Text(preview.style.title).font(.system(size: Theme.bodySize, weight: .medium, design: preview.titleDesign))
                     Spacer()
                     if selected {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(preview.accent)

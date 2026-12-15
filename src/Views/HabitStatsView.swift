@@ -11,7 +11,7 @@ struct HabitStatsView: View {
     var body: some View {
         let available = max(0, width - Theme.planPaddingH * 2 - 1)
         let heat = max(available / 6, Theme.habitHeatWidth + Theme.habitCellInset * 2)
-        let font = theme.nsFont(size: Theme.planTextSize, weight: .medium)
+        let font = theme.nsFont(size: Theme.bodySize)
         let longest = rows.map { ($0.task.title as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
         let name = min(available / 3, longest.rounded(.up) + Theme.habitCellInset * 2)
         VStack(spacing: Theme.planRowSpacing) {
@@ -48,12 +48,11 @@ private struct HabitField: View {
         Group {
             if editing {
                 TaskEditorView(initialText: store.editText ?? text, caretLine: nil, target: .daily, store: store,
-                               field: field, fontWeight: isName ? .medium : .regular)
+                               field: field)
             } else {
                 Text(text).lineLimit(1)
-                    .font(.system(size: Theme.planTextSize, weight: isName ? .medium : .regular, design: theme.bodyDesign))
-                    .foregroundStyle(isName ? theme.text : theme.secondaryText)
-                    .opacity(row.done ? 0.76 : 1)
+                    .font(.system(size: Theme.bodySize, design: theme.bodyDesign))
+                    .foregroundStyle(theme.text)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     .padding(.trailing, showDelete ? 17 : 0)
                     .contentShape(Rectangle()).onTapGesture(count: 2) { store.beginEditing(.daily, field: field) }
@@ -65,7 +64,7 @@ private struct HabitField: View {
         .overlay(alignment: .trailing) {
             if showDelete {
                 Button { store.removeTask(TaskReference(target: .daily, id: row.id)) } label: {
-                    Image(systemName: "trash").font(.system(size: 10)).frame(width: 20, height: 20)
+                    Image(systemName: "trash").font(.system(size: Theme.captionSize)).frame(width: 20, height: 20)
                         .foregroundStyle(theme.weekend).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).help("删除习惯（可撤销）").accessibilityLabel("删除习惯")

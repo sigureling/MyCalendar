@@ -16,10 +16,10 @@ struct NameSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("新建\(request.shelf.noun)").font(.system(size: 18, weight: .semibold, design: .serif)).foregroundStyle(AlbumTheme.ink)
+            Text("新建\(request.shelf.noun)").font(AlbumTheme.sectionTitle.weight(.medium)).foregroundStyle(AlbumTheme.ink)
             TextField("名称", text: $name)
                 .textFieldStyle(.plain)
-                .font(.system(size: 14))
+                .font(AlbumTheme.font)
                 .foregroundStyle(AlbumTheme.ink)
                 .padding(.horizontal, 10).padding(.vertical, 7)
                 .background(AlbumTheme.canvas, in: RoundedRectangle(cornerRadius: 6, style: .continuous))

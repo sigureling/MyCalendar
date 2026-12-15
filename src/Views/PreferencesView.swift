@@ -49,7 +49,7 @@ struct PreferencesView: View {
                             birthdayRows.removeAll { $0.id == row.id }
                             commitBirthdays()
                         } label: {
-                            Image(systemName: "minus.circle.fill").foregroundStyle(.secondary)
+                            Image(systemName: "minus.circle.fill").foregroundStyle(.primary)
                         }
                         .buttonStyle(.plain).help("删除这位生日")
                     }
@@ -64,7 +64,7 @@ struct PreferencesView: View {
             Section("系统") {
                 Toggle("开机自动启动", isOn: Binding(get: { autoStart }, set: { setAutoStart($0) } ))
                 if let note = autoStartNote {
-                    Text(note).font(.caption).foregroundStyle(.secondary)
+                    Text(note).font(.system(size: Theme.captionSize)).foregroundStyle(.primary)
                 }
             }
 

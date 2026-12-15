@@ -18,7 +18,7 @@ struct NameSheet: View {
         VStack(alignment: .leading, spacing: PaperStyle.s4) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(theme.sheetTitleFont).foregroundStyle(theme.ink)
-                Text(place).font(theme.captionFont).foregroundStyle(theme.secondaryInk).lineLimit(1).truncationMode(.head)
+                Text(place).font(theme.captionFont).foregroundStyle(theme.ink).lineLimit(1).truncationMode(.head)
             }
             TextField("分类名称", text: $name)
                 .textFieldStyle(.plain)
@@ -29,7 +29,7 @@ struct NameSheet: View {
                 .padding(.horizontal, PaperStyle.s2).padding(.vertical, 7)
                 .background(theme.surface, in: RoundedRectangle(cornerRadius: theme.radius))
                 .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(focused ? theme.accent : theme.line, lineWidth: theme.borderWidth))
-            Text(problem ?? client.error ?? " ").font(theme.captionFont).foregroundStyle(problem == nil && client.error == nil ? .clear : .red)
+            Text(problem ?? client.error ?? " ").font(theme.labelFont).foregroundStyle(problem == nil && client.error == nil ? .clear : .red)
             HStack {
                 if client.busy != nil { ProgressView().controlSize(.small) }
                 Spacer()

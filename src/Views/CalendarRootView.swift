@@ -58,12 +58,12 @@ struct WeekHeaderView: View {
     var body: some View {
         HStack(spacing: GridLayout.spacing) {
             if showsWeekColumn {
-                Text("周").font(.system(size: Theme.labelSize, weight: .semibold, design: Theme.monoDesign))
-                    .foregroundStyle(theme.labelText).frame(width: GridLayout.gutterWidth)
+                Text("周").font(.system(size: Theme.labelSize, weight: .medium, design: Theme.monoDesign))
+                    .foregroundStyle(theme.text).frame(width: GridLayout.gutterWidth)
             }
             ForEach(0..<7, id: \.self) { i in
-                Text(Dates.weekdayNames[i]).font(.system(size: Theme.labelSize, weight: .semibold, design: Theme.monoDesign))
-                    .foregroundStyle(i >= 5 ? theme.weekend : theme.labelText).frame(maxWidth: .infinity)
+                Text(Dates.weekdayNames[i]).font(.system(size: Theme.labelSize, weight: .medium, design: Theme.monoDesign))
+                    .foregroundStyle(i >= 5 ? theme.weekend : theme.text).frame(maxWidth: .infinity)
             }
         }
         .padding(.top, 2)

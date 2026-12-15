@@ -67,8 +67,8 @@ struct WeekLabel: View {
         case 1...: "+\(offset)"
         default: "−\(-offset)"
         }
-        Text(text).font(.system(size: Theme.smallSize, weight: offset == 0 ? .semibold : .medium,
-                          design: Theme.monoDesign)).foregroundStyle(offset == 0 ? theme.accent : theme.secondaryText)
+        Text(text).font(.system(size: Theme.captionSize, weight: offset == 0 ? .medium : .regular,
+                          design: Theme.monoDesign)).foregroundStyle(offset == 0 ? theme.accent : theme.text)
             .monospacedDigit().padding(.horizontal, offset == 0 ? 5 : 0).padding(.vertical, offset == 0 ? 1.5 : 0)
             .background(offset == 0 ? theme.todayFill : Color.clear,
                         in: RoundedRectangle(cornerRadius: theme.badgeRadius, style: .continuous))
@@ -98,7 +98,7 @@ struct DayCellView: View {
             HStack(alignment: .bottom, spacing: 3) {
                 if !model.note.isEmpty {
                     Text(model.note)
-                        .font(.system(size: Theme.daySmallSize, design: theme.bodyDesign))
+                        .font(.system(size: Theme.labelSize, design: theme.bodyDesign))
                         .foregroundStyle(theme.text).lineSpacing(2)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .clipped()
@@ -114,7 +114,6 @@ struct DayCellView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         }
-        .opacity(model.inMonth || hovered || model.isToday ? 1 : theme.outMonthOpacity)
         .padding(.horizontal, Theme.cellPaddingH)
         .padding(.top, GridLayout.cellPaddingTop)
         .padding(.bottom, GridLayout.cellPaddingBottom)
@@ -152,8 +151,8 @@ struct DayCellView: View {
             dayNumber.fixedSize()
             if let sub = model.subtext {
                 Text(sub)
-                    .font(.system(size: Theme.smallSize, weight: model.isHoliday ? .medium : .regular, design: theme.bodyDesign))
-                    .foregroundStyle(model.isHoliday && model.isRest ? theme.weekend : theme.secondaryText)
+                    .font(.system(size: Theme.captionSize, weight: model.isHoliday ? .medium : .regular, design: theme.bodyDesign))
+                    .foregroundStyle(model.isHoliday && model.isRest ? theme.weekend : theme.text)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -166,8 +165,8 @@ struct DayCellView: View {
 
     private var dayNumber: some View {
         Text("\(model.day)")
-            .font(.system(size: model.isToday ? Theme.todayNumberSize : Theme.dayNumberSize,
-                          weight: model.isToday ? .bold : .semibold, design: Theme.monoDesign))
+            .font(.system(size: Theme.emphasisSize, weight: model.isToday ? .medium : .regular,
+                          design: Theme.monoDesign))
             .monospacedDigit()
             .foregroundStyle(model.isToday ? theme.onAccent : model.isRest ? theme.weekend : theme.text)
             .frame(width: model.isToday ? Theme.todayCircleSize : nil,

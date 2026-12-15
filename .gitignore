@@ -3,6 +3,7 @@
 .swiftpm/
 MyCalendar.app/
 *.png
+!docs/screenshots/*.png
 
 # 运行时真实数据（数据安全靠 backups/ 每日快照，见 AGENTS.md）
 data/

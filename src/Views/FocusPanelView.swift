@@ -15,8 +15,8 @@ struct FocusPanelView: View {
                 if let task = focus.boundTask {
                     Spacer(minLength: 4)
                     Text(task.title)
-                        .font(.system(size: Theme.smallSize, weight: .medium, design: theme.bodyDesign))
-                        .foregroundStyle(theme.secondaryText)
+                        .font(.system(size: Theme.captionSize, design: theme.bodyDesign))
+                        .foregroundStyle(theme.text)
                         .lineLimit(1)
                         .padding(.horizontal, 6).padding(.vertical, 1.5)
                         .background(chipShape.fill(theme.controlFill))
@@ -130,8 +130,8 @@ private struct FocusClusterButton: View {
         let shape = RoundedRectangle(cornerRadius: theme.corner(size / 2), style: .continuous)
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: max(7.5, size * 0.44), weight: .semibold))
-                .foregroundStyle(primary ? theme.onAccent : hovered ? theme.accent : theme.secondaryText)
+                .font(.system(size: max(7.5, size * 0.44), weight: .medium))
+                .foregroundStyle(primary ? theme.onAccent : hovered ? theme.accent : theme.text)
                 .frame(width: size, height: size)
                 .background(primary ? theme.accent : hovered ? theme.hover : Color.clear, in: shape)
                 .contentShape(Rectangle())

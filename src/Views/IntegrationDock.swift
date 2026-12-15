@@ -28,7 +28,7 @@ private struct DockItemView: View {
         VStack(spacing: 5) {
             item.icon.frame(width: 26, height: 22)
                 .offset(y: hovering && !reduceMotion ? -2 : 0)
-            Text(item.title).font(.system(size: Theme.planTextSize, weight: .medium, design: theme.bodyDesign))
+            Text(item.title).font(.system(size: Theme.bodySize, design: theme.bodyDesign))
                 .foregroundStyle(hovering ? theme.accent : theme.text).lineLimit(1)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 9)

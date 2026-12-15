@@ -26,10 +26,10 @@ struct ModeSwitch: View {
                     HStack(spacing: 5) {
                         Image(systemName: item.icon)
                             .font(.system(size: 11, weight: active ? .semibold : .regular))
-                            .foregroundStyle(active ? theme.accent : (hovered == item ? theme.ink : theme.secondaryInk))
+                            .foregroundStyle(active ? theme.accent : theme.ink)
                         Text(item.title)
-                            .font(theme.captionFont.weight(active ? .semibold : .medium))
-                            .foregroundStyle(active ? theme.ink : (hovered == item ? theme.ink : theme.secondaryInk))
+                            .font(theme.labelFont.weight(active ? .medium : .regular))
+                            .foregroundStyle(theme.ink)
                     }
                     .padding(.horizontal, 12).padding(.vertical, 4)
                     .background {
@@ -129,7 +129,7 @@ struct Sidebar: View {
                         if library.roots.isEmpty {
                             Text("还没有分类")
                                 .font(theme.captionFont)
-                                .foregroundStyle(theme.faintInk)
+                                .foregroundStyle(theme.ink)
                                 .padding(.horizontal, 10).padding(.vertical, 6)
                         } else {
                             LazyVStack(alignment: .leading, spacing: 2) {
@@ -186,7 +186,7 @@ struct Sidebar: View {
         Text(title)
             .font(theme.headingFont)
             .tracking(theme.isBrutal ? 1.2 : 0.8)
-            .foregroundStyle(theme.secondaryInk)
+            .foregroundStyle(theme.ink)
             .padding(.horizontal, 8).padding(.vertical, 4)
     }
 
@@ -257,11 +257,11 @@ private struct SidebarItemRow: View {
             HStack(spacing: 8) {
                 Image(systemName: icon)
                     .font(.system(size: 12, weight: selected ? .semibold : .regular))
-                    .foregroundStyle(selected ? theme.accent : theme.secondaryInk)
+                    .foregroundStyle(selected ? theme.accent : theme.ink)
                     .frame(width: 16)
                 Text(title)
-                    .font(theme.bodyFont.weight(selected ? .semibold : .regular))
-                    .foregroundStyle(selected ? theme.ink : theme.ink.opacity(0.86))
+                    .font(theme.bodyFont.weight(selected ? .medium : .regular))
+                    .foregroundStyle(theme.ink)
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
@@ -299,7 +299,7 @@ private struct SidebarFolderRow: View {
             Button(action: toggle) {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(theme.secondaryInk)
+                    .foregroundStyle(theme.ink)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     .frame(width: 16, height: 22)
                     .contentShape(Rectangle())
@@ -309,8 +309,8 @@ private struct SidebarFolderRow: View {
             .disabled(!row.hasChildren)
             BranchDot(path: folder.path)
             Text(Naming.leaf(folder.name))
-                .font(theme.bodyFont.weight(selected ? .semibold : .regular))
-                .foregroundStyle(selected ? theme.ink : theme.ink.opacity(0.86))
+                .font(theme.bodyFont.weight(selected ? .medium : .regular))
+                .foregroundStyle(theme.ink)
                 .lineLimit(1).truncationMode(.middle)
             Spacer(minLength: PaperStyle.s1)
             Count(value: folder.total)

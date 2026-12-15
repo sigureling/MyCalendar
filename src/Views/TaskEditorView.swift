@@ -8,14 +8,12 @@ struct TaskEditorView: NSViewRepresentable {
     let target: EditTarget
     let store: DataStore
     var field: EditField = .list
-    var fontSize: CGFloat = Theme.planTextSize
-    var fontWeight: NSFont.Weight = .regular
 
     private func applyTheme(_ tv: NSTextView, coordinator: Coordinator) {
-        let key = Coordinator.AppliedStyle(style: theme.style, fontSize: fontSize, fontWeight: fontWeight)
+        let key = Coordinator.AppliedStyle(style: theme.style)
         guard coordinator.appliedStyle != key else { return }
         coordinator.appliedStyle = key
-        let font = theme.nsFont(size: fontSize, weight: fontWeight)
+        let font = theme.nsFont(size: Theme.bodySize)
         let style = NSMutableParagraphStyle()
         style.lineSpacing = target.isDay ? 1 : (field == .list ? 3.5 : 0)
         tv.defaultParagraphStyle = style
@@ -105,8 +103,6 @@ struct TaskEditorView: NSViewRepresentable {
     final class Coordinator: NSObject, NSTextViewDelegate {
         struct AppliedStyle: Equatable {
             let style: VisualStyle
-            let fontSize: CGFloat
-            let fontWeight: NSFont.Weight
         }
 
         let store: DataStore

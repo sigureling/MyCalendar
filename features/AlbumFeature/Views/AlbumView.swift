@@ -33,7 +33,7 @@ struct AlbumView: View {
                         Text(error).font(AlbumTheme.font).foregroundStyle(AlbumTheme.ink).lineLimit(2)
                         Spacer()
                         Button { model.error = nil } label: {
-                            Image(systemName: "xmark").font(.system(size: 10, weight: .semibold)).foregroundStyle(AlbumTheme.faint)
+                            Image(systemName: "xmark").font(.system(size: 10, weight: .semibold)).foregroundStyle(AlbumTheme.ink)
                         }
                         .buttonStyle(.borderless)
                     }
@@ -78,7 +78,7 @@ struct AlbumView: View {
             if let busy = model.busy {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
-                    Text(busy).font(AlbumTheme.font).foregroundStyle(AlbumTheme.muted)
+                    Text(busy).font(AlbumTheme.font).foregroundStyle(AlbumTheme.ink)
                 }
                 .transition(.opacity)
             }
@@ -97,7 +97,7 @@ struct AlbumView: View {
     private var filterBar: some View {
         bar(AlbumFilter.allCases, active: { $0 == model.filter }, tint: AlbumTheme.border, horizontal: 10,
             action: { model.filter = $0 }) { item, on in
-            Text(item.rawValue).font(.system(size: 11.5, weight: on ? .medium : .regular))
+            Text(item.rawValue).font(AlbumTheme.label.weight(on ? .medium : .regular))
         }
         .animation(.easeOut(duration: 0.15), value: model.filter)
     }
@@ -107,7 +107,7 @@ struct AlbumView: View {
             action: { item in withAnimation(.easeOut(duration: 0.2)) { mode = item } }) { item, on in
             HStack(spacing: 4) {
                 Image(systemName: item.icon).font(.system(size: 10, weight: .medium))
-                Text(item.title).font(.system(size: 11, weight: on ? .medium : .regular))
+                Text(item.title).font(AlbumTheme.label.weight(on ? .medium : .regular))
             }
         }
     }
@@ -119,7 +119,7 @@ struct AlbumView: View {
                 let on = active(item)
                 Button { action(item) } label: {
                     label(item, on)
-                        .foregroundStyle(on ? AlbumTheme.ink : AlbumTheme.muted)
+                        .foregroundStyle(AlbumTheme.ink)
                         .padding(.horizontal, horizontal).padding(.vertical, 4.5)
                         .background(on ? AlbumTheme.elevated : Color.clear, in: Capsule())
                         .overlay(Capsule().strokeBorder(on ? tint : Color.clear, lineWidth: 0.6))
@@ -143,8 +143,8 @@ struct AlbumView: View {
                     .font(.system(size: 26, weight: .ultraLight)).foregroundStyle(AlbumTheme.brass.opacity(0.85))
             }
             VStack(spacing: 5) {
-                Text(emptyTitle).font(.system(size: 20, weight: .light, design: .serif)).foregroundStyle(AlbumTheme.ink)
-                Text(shelfEyebrow).font(AlbumTheme.eyebrow).tracking(2).foregroundStyle(AlbumTheme.faint)
+                Text(emptyTitle).font(AlbumTheme.sectionTitle).foregroundStyle(AlbumTheme.ink)
+                Text(shelfEyebrow).font(AlbumTheme.eyebrow).tracking(2).foregroundStyle(AlbumTheme.ink)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -182,7 +182,7 @@ private struct UndoChip: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 Image(systemName: "arrow.uturn.backward").font(.system(size: 10, weight: .semibold))
-                Text(label).font(.system(size: 11, weight: .medium)).lineLimit(1)
+                Text(label).font(AlbumTheme.label).lineLimit(1)
             }
             .foregroundStyle(hovered ? AlbumTheme.ink : AlbumTheme.brass)
             .padding(.horizontal, 10).padding(.vertical, 5)

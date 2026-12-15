@@ -117,7 +117,7 @@ struct RecommendPane: View {
 
     private func sectionTitle(_ title: String, count: Int) -> some View {
         HStack(spacing: 6) {
-            Text(title).font(theme.headingFont).tracking(0.6).foregroundStyle(theme.secondaryInk)
+            Text(title).font(theme.headingFont).tracking(0.6).foregroundStyle(theme.ink)
             Count(value: count)
         }
         .padding(.top, PaperStyle.s2)
@@ -158,12 +158,12 @@ private struct RecommendCard: View {
                                 .help("Hugging Face 点赞数")
                         }
                         if !rec.paper.published.isEmpty {
-                            Text(rec.paper.published).font(theme.monoCaptionFont).foregroundStyle(theme.secondaryInk)
-                            Text("·").font(theme.monoCaptionFont).foregroundStyle(theme.faintInk)
+                            Text(rec.paper.published).font(theme.monoCaptionFont).foregroundStyle(theme.ink)
+                            Text("·").font(theme.monoCaptionFont).foregroundStyle(theme.ink)
                         }
-                        Text("arXiv:" + rec.id).font(theme.monoCaptionFont).foregroundStyle(theme.secondaryInk)
+                        Text("arXiv:" + rec.id).font(theme.monoCaptionFont).foregroundStyle(theme.ink)
                         if highMatch {
-                            Label("高相关", systemImage: "sparkles").font(theme.captionFont.weight(.semibold)).foregroundStyle(theme.accent)
+                            Label("高相关", systemImage: "sparkles").font(theme.labelFont.weight(.medium)).foregroundStyle(theme.accent)
                         }
                     }
                     Text(rec.paper.title)
@@ -178,13 +178,13 @@ private struct RecommendCard: View {
 
             if !rec.paper.authors.isEmpty {
                 Text(rec.paper.authors.prefix(6).joined(separator: ", ") + (rec.paper.authors.count > 6 ? " 等" : ""))
-                    .font(theme.captionFont).foregroundStyle(theme.secondaryInk).lineLimit(1)
+                    .font(theme.captionFont).foregroundStyle(theme.ink).lineLimit(1)
             }
 
             if !rec.paper.abstract.isEmpty {
                 Text(rec.paper.abstract)
                     .font(theme.bodyFont)
-                    .foregroundStyle(theme.ink.opacity(0.82))
+                    .foregroundStyle(theme.ink)
                     .lineSpacing(4.5)
                     .lineLimit(expanded ? nil : 3)
                     .fixedSize(horizontal: false, vertical: true)
@@ -231,7 +231,7 @@ private struct RecommendCard: View {
     private var footer: some View {
         HStack(spacing: 10) {
             if !rec.matchedTerms.isEmpty {
-                Text("相关词：" + rec.matchedTerms.joined(separator: " · ")).font(theme.captionFont).foregroundStyle(theme.secondaryInk)
+                Text("相关词：" + rec.matchedTerms.joined(separator: " · ")).font(theme.captionFont).foregroundStyle(theme.ink)
             }
             Spacer(minLength: 0)
             if canExpand {
@@ -244,13 +244,13 @@ private struct RecommendCard: View {
             }
             if let abs = URL(string: rec.paper.url) {
                 Button("arXiv") { NSWorkspace.shared.open(abs) }
-                    .foregroundStyle(theme.secondaryInk)
+                    .foregroundStyle(theme.ink)
             }
             if rec.entry.upvotes != nil, let hf = URL(string: "https://huggingface.co/papers/" + rec.id) {
                 Button("Hugging Face") { NSWorkspace.shared.open(hf) }
-                    .foregroundStyle(theme.secondaryInk)
+                    .foregroundStyle(theme.ink)
             }
         }
-        .buttonStyle(.plain).font(theme.captionFont.weight(.medium))
+        .buttonStyle(.plain).font(theme.labelFont)
     }
 }

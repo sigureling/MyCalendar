@@ -1,4 +1,5 @@
 import SwiftUI
+import FeatureKit
 
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
@@ -38,7 +39,7 @@ struct SidebarView: View {
                           select: { model.tripsExpanded.toggle() }) {
                 Label("旅行", systemImage: "suitcase")
                 Spacer()
-                Text("\(store.trips.count)").foregroundStyle(.secondary).monospacedDigit()
+                Text("\(store.trips.count)").foregroundStyle(.primary).monospacedDigit()
                 RowButton(symbol: "plus", help: "新建旅行（⌘N）", action: model.newTrip)
             }
             if model.tripsExpanded {
@@ -61,7 +62,7 @@ struct RowButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol).font(.callout.weight(.medium))
-                .foregroundStyle(hovered ? .primary : .secondary)
+                .foregroundStyle(.primary)
                 .frame(width: 20, height: 20)
                 .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.primary.opacity(hovered ? 0.10 : 0)))
                 .contentShape(Rectangle())
@@ -84,12 +85,13 @@ struct DisclosureRow<Content: View>: View {
     var body: some View {
         HStack(spacing: 4) {
             Button(action: { withAnimation(.easeInOut(duration: 0.2)) { toggle() } }) {
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Image(systemName: "chevron.right").font(.system(size: AppTypography.caption, weight: .medium)).foregroundStyle(.primary)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0)).frame(width: 16, height: 22).contentShape(Rectangle())
             }
             .buttonStyle(.plain).help(isExpanded ? "折叠" : "展开")
             content
         }
+        .font(.system(size: AppTypography.body))
         .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 3).padding(.horizontal, 4)
         .rowFill(selected: isSelected, hovered: hovered)
         .contentShape(Rectangle())

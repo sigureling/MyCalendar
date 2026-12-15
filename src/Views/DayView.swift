@@ -16,7 +16,7 @@ struct DayView: View {
                     DayNotePanelView(dayKey: dayKey)
                     FocusPanelView(dayKey: dayKey)
                     AmbientControl(night: night)
-                    IntegrationDock(items: CalendarIntegrations.dockItems)
+                    IntegrationDock(items: CalendarIntegrations.dockItems(style: theme.style))
                 }
                 .frame(width: side)
             }

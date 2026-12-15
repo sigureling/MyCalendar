@@ -24,12 +24,40 @@ else
     print -r -- $HASH > $STAMP
 fi
 
+module_app_is_current() {
+    local id=$1
+    local name=$2
+    local title=$3
+    local dir=$APP/Contents/Applications/$name.app
+    local plist=$dir/Contents/Info.plist
+    [[ -x $dir/Contents/MacOS/MyCalendar && -f $plist ]] || return 1
+    [[ "$(plutil -extract CFBundleIdentifier raw -o - $plist 2>/dev/null)" == "com.xiaoqinfan.mycalendar.$id" ]] || return 1
+    [[ "$(plutil -extract CFBundleDisplayName raw -o - $plist 2>/dev/null)" == "$title" ]]
+}
+
+make_module_app() {
+    local id=$1
+    local name=$2
+    local title=$3
+    local dir=$APP/Contents/Applications/$name.app
+    mkdir -p $dir/Contents/MacOS $dir/Contents/Resources
+    cp $BIN $dir/Contents/MacOS/MyCalendar
+    cp Resources/AppIcon.icns $dir/Contents/Resources/
+    sed -e "s/__ID__/$id/g" -e "s/__TITLE__/$title/g" scripts/ModuleInfo.plist > $dir/Contents/Info.plist
+    codesign --force --sign - $dir >/dev/null 2>&1 || echo "⚠️ 签名失败（不影响本机运行）"
+}
+
 bundle_is_current() {
     [[ -f $BIN && ! .build/release/MyCalendar -nt $BIN ]] || return 1
     (( $(stat -f %z $BIN) < $(stat -f %z .build/release/MyCalendar) )) || return 1
     cmp -s scripts/Info.plist $APP/Contents/Info.plist || return 1
     cmp -s Resources/AppIcon.icns $RES/AppIcon.icns || return 1
     diff -qr Resources/Sounds $RES/Sounds >/dev/null 2>&1 || return 1
+    module_app_is_current travel Travel 旅行 || return 1
+    module_app_is_current album Album 暗房 || return 1
+    module_app_is_current books Books 书房 || return 1
+    module_app_is_current research Research 科研 || return 1
+    [[ ! scripts/ModuleInfo.plist -nt $APP/Contents/Applications/Travel.app/Contents/Info.plist ]]
 }
 
 if ! bundle_is_current; then
@@ -40,6 +68,10 @@ if ! bundle_is_current; then
     cp scripts/Info.plist $APP/Contents/Info.plist
     cp Resources/AppIcon.icns $RES/
     cp -R Resources/Sounds $RES/
+    make_module_app travel Travel 旅行
+    make_module_app album Album 暗房
+    make_module_app books Books 书房
+    make_module_app research Research 科研
     codesign --force --sign - $APP >/dev/null 2>&1 || echo "⚠️ 签名失败（不影响本机运行）"
 fi
 

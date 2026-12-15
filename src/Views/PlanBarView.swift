@@ -17,8 +17,8 @@ struct PlanBarView: View {
 
     private func column(_ title: String, width: CGFloat, target: EditTarget, history: [String: [String]] = [:]) -> some View {
         PlanColumn(title: title, width: width, edit: target, tasks: store.data.tasks(for: target), history: history, today: store.today,
-                          editing: store.isEditing(target, field: .list), editField: store.isEditing(target) ? store.editField : nil,
-                          caret: store.editCaretLine, store: store, style: theme.style).equatable()
+                   editField: store.isEditing(target) ? store.editField : nil,
+                   caret: store.editCaretLine, store: store, style: theme.style).equatable()
     }
 }
 
@@ -30,7 +30,6 @@ private struct PlanColumn: View, @MainActor Equatable {
     let tasks: [TaskItem]
     let history: [String: [String]]
     let today: Date
-    let editing: Bool
     let editField: EditField?
     let caret: Int?
     let store: DataStore
@@ -41,28 +40,17 @@ private struct PlanColumn: View, @MainActor Equatable {
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.title == rhs.title && lhs.width == rhs.width && lhs.edit == rhs.edit
             && lhs.tasks == rhs.tasks && lhs.history == rhs.history && lhs.today == rhs.today
-            && lhs.editing == rhs.editing && lhs.editField == rhs.editField
-            && lhs.caret == rhs.caret && lhs.style == rhs.style
-    }
-
-    @ViewBuilder
-    private func content(rows: [PlanStats.Row]) -> some View {
-        if tasks.isEmpty {
-            EmptyView()
-        } else if edit == .daily {
-            HabitStatsView(rows: rows, editField: editField, store: store, width: width)
-        } else {
-            TaskList(target: edit, tasks: tasks, store: store)
-        }
+            && lhs.editField == rhs.editField && lhs.caret == rhs.caret && lhs.style == rhs.style
     }
 
     var body: some View {
+        let editing = editField != nil
         let rows = edit == .daily ? PlanStats.rows(history: history, daily: tasks, today: today) : []
         let allDone = !tasks.isEmpty && (edit == .daily ? rows.allSatisfy(\.done) : tasks.allSatisfy(\.done))
         let addShape = RoundedRectangle(cornerRadius: theme.badgeRadius, style: .continuous)
         VStack(alignment: .leading, spacing: Theme.planTitleGap) {
             CardHeader(title, done: allDone, editing: editing) {
-                if edit.usesItemEditing {
+                if edit == .daily {
                     Button { store.addTask(edit) } label: {
                         Image(systemName: "plus").font(.system(size: Theme.smallSize, weight: .semibold)).frame(width: 16, height: 16)
                             .foregroundStyle(addHovered ? theme.accent : theme.secondaryText)
@@ -76,23 +64,32 @@ private struct PlanColumn: View, @MainActor Equatable {
                 }
             }
             Group {
-                if editing {
+                if editField == .list {
                     TaskEditorView(initialText: store.editText ?? Reconcile.text(from: tasks), caretLine: caret,
-                                   target: edit, store: store, fontSize: Theme.planTextSize)
+                                   target: edit, store: store)
                 } else {
-                    ScrollView(showsIndicators: false) {
-                        content(rows: rows).frame(maxWidth: .infinity, alignment: .topLeading)
+                    GeometryReader { geo in
+                        let height = CGFloat(tasks.count) * (Theme.planRowHeight + Theme.planRowSpacing) - Theme.planRowSpacing
+                        if height > geo.size.height {
+                            ScrollView(showsIndicators: false) { list(rows) }
+                        } else {
+                            list(rows)
+                        }
                     }
-                    .scrollBounceBehavior(.basedOnSize).id(edit)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .padding(.horizontal, Theme.planPaddingH).padding(.vertical, Theme.planPaddingV)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).frame(width: width).clipped()
-        .tileStyle(\.planTile, active: editing, done: allDone).contentShape(Rectangle())
-        .onTapGesture(count: 2) {
-            if !edit.usesItemEditing { store.beginEditing(edit, appendNewLine: true) }
+        .tileStyle(\.planTile, active: editing, done: allDone)
+    }
+
+    @ViewBuilder private func list(_ rows: [PlanStats.Row]) -> some View {
+        if edit == .daily {
+            HabitStatsView(rows: rows, editField: editField, store: store, width: width)
+        } else {
+            TaskList(tasks: tasks, store: store)
         }
     }
 }

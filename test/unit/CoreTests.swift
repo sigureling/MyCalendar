@@ -40,7 +40,11 @@ import Testing
         #expect(rows2[1].yesterdayEditable && rows2[1].streak == 0)
         let brandNew = TaskItem(text: "新习惯", created: "2026-10-13")
         #expect(PlanStats.rows(history: [:], daily: [brandNew], today: today)[0].yesterdayEditable == false)
-        #expect(PlanStats.rows(history: history, daily: [same], today: today).count == 1)
+        let longer = Dictionary(uniqueKeysWithValues: (4...13).map {
+            ("2026-10-" + Dates.twoDigits[$0], [id.uuidString])
+        })
+        let streak = PlanStats.rows(history: longer, daily: [rows[0].task], today: today)[0]
+        #expect(streak.streak == 10 && streak.past.count == 6)
     }
 
     @Test func birthdaysParseLineAndMarks() {

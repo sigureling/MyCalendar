@@ -46,7 +46,6 @@ struct Theme: Equatable, Sendable {
     var shadowOffset: CGSize { sharp ? CGSize(width: 2, height: 2) : CGSize(width: 0, height: 1) }
     var outMonthOpacity: Double { isDark ? 0.70 : 0.64 }
 
-    static let checkCornerRatio: CGFloat = 0.22
     static let todayBorderWidth: CGFloat = 1.5
     static let monoDesign: Font.Design = .monospaced
     var nsText: NSColor { NSColor(text) }
@@ -156,12 +155,12 @@ struct Theme: Equatable, Sendable {
     static let heatBarWidth: CGFloat = 9
     static let heatBarHeight: CGFloat = 9
     static let heatBarSpacing: CGFloat = 3
-    static let habitHeatWidth: CGFloat = heatBarWidth * 7 + heatBarSpacing * 6
+    static let habitHeatWidth: CGFloat = (heatBarWidth + heatBarSpacing) * CGFloat(PlanStats.window)
     static let habitCellInset: CGFloat = 8
     static let habitHoverInset: CGFloat = 3
     static let todayCircleSize: CGFloat = 20
-    static let planCircleSize: CGFloat = 10
-    static let circleInset: CGFloat = 3
+    static let planCircleSize: CGFloat = 11
+    static let circleInset: CGFloat = 3.5
 
     static func rgb(_ hex: UInt32) -> Color {
         func channel(_ shift: Int) -> Double { Double(hex >> shift & 0xFF) / 255 }

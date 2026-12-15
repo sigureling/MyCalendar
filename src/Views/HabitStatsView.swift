@@ -11,197 +11,112 @@ struct HabitStatsView: View {
     var body: some View {
         let available = max(0, width - Theme.planPaddingH * 2 - 1)
         let heat = max(available / 6, Theme.habitHeatWidth + Theme.habitCellInset * 2)
-        let font = theme.nsFont(size: Theme.planTextSize)
+        let font = theme.nsFont(size: Theme.planTextSize, weight: .medium)
         let longest = rows.map { ($0.task.title as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
         let name = min(available / 3, longest.rounded(.up) + Theme.habitCellInset * 2)
-        let requirement = max(0, available - heat - name)
-        return HStack(spacing: 0) {
-            column {
-                ForEach(rows, id: \.id) { row in
-                    HabitNameCell(row: row, editing: editField == .title(row.id), store: store)
+        VStack(spacing: Theme.planRowSpacing) {
+            ForEach(rows, id: \.id) { row in
+                HStack(spacing: 0) {
+                    field(.title(row.id), row: row, text: row.text).frame(width: name)
+                    Hairline(vertical: true)
+                    field(.requirement(row.id), row: row, text: row.task.requirement ?? "")
+                    Hairline(vertical: true)
+                    HabitHeatStrip(row: row, store: store).frame(width: heat)
                 }
+                .frame(height: Theme.planRowHeight)
             }
-            .frame(width: name)
-            Hairline(vertical: true)
-            column {
-                ForEach(rows, id: \.id) { row in
-                    HabitRequirementCell(row: row, editing: editField == .requirement(row.id), store: store)
-                }
-            }
-            .frame(width: requirement)
-            Hairline(vertical: true)
-            column {
-                ForEach(rows, id: \.id) { row in
-                    HabitHeatCell(row: row, store: store)
-                }
-            }
-            .frame(width: heat)
         }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
-    private func column<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: Theme.planRowSpacing, content: content)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+    private func field(_ field: EditField, row: PlanStats.Row, text: String) -> some View {
+        HabitField(row: row, field: field, text: text, editing: editField == field, store: store)
+    }
+}
+
+private struct HabitField: View {
+    @Environment(\.theme) private var theme
+    let row: PlanStats.Row
+    let field: EditField
+    let text: String
+    let editing: Bool
+    let store: DataStore
+    @State private var hovered = false
+
+    var body: some View {
+        let isName = field == .title(row.id)
+        let showDelete = !isName && hovered && !editing
+        Group {
+            if editing {
+                TaskEditorView(initialText: store.editText ?? text, caretLine: nil, target: .daily, store: store,
+                               field: field, fontWeight: isName ? .medium : .regular)
+            } else {
+                Text(text).lineLimit(1)
+                    .font(.system(size: Theme.planTextSize, weight: isName ? .medium : .regular, design: theme.bodyDesign))
+                    .foregroundStyle(isName ? theme.text : theme.secondaryText)
+                    .opacity(row.done ? 0.76 : 1)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    .padding(.trailing, showDelete ? 17 : 0)
+                    .contentShape(Rectangle()).onTapGesture(count: 2) { store.beginEditing(.daily, field: field) }
+                    .help(text)
+            }
+        }
+        .padding(.horizontal, Theme.habitCellInset - Theme.habitHoverInset)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .overlay(alignment: .trailing) {
+            if showDelete {
+                Button { store.removeTask(TaskReference(target: .daily, id: row.id)) } label: {
+                    Image(systemName: "trash").font(.system(size: 10)).frame(width: 20, height: 20)
+                        .foregroundStyle(theme.weekend).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).help("删除习惯（可撤销）").accessibilityLabel("删除习惯")
+            }
+        }
+        .hoverHighlight($hovered)
+        .padding(.horizontal, Theme.habitHoverInset)
     }
 }
 
 private struct HabitHeatStrip: View {
     @Environment(\.theme) private var theme
     let row: PlanStats.Row
-    let hovered: Bool
-    let onToggleToday: () -> Void
-    let onToggleYesterday: () -> Void
-
-    private var summaryHelp: String {
-        let base = "近 7 天 \(row.past.filter { $0 }.count + (row.done ? 1 : 0))/\(PlanStats.window)"
-        return row.streak >= 2 ? "\(base) · 连续 \(row.streak) 天" : base
-    }
+    let store: DataStore
+    @State private var hovered = false
 
     var body: some View {
-        let fullWeek = row.done && row.past.allSatisfy { $0 }
-        HStack(spacing: Theme.heatBarSpacing) {
-            ForEach(0..<PlanStats.window, id: \.self) { day in
-                let isToday = day == row.past.count
-                let isYesterday = day == row.past.count - 1
-                let done = isToday ? row.done : row.past[day]
-                if isToday {
-                    bar(done: done, emphasized: fullWeek || done, interactive: false, today: true)
-                        .frame(height: Theme.planRowHeight)
-                        .clickToggle(onToggleToday)
-                        .help(row.todayHelp)
-                } else if isYesterday, row.yesterdayEditable {
-                    bar(done: done, emphasized: fullWeek, interactive: hovered, today: false)
-                        .frame(height: Theme.planRowHeight)
-                        .clickToggle(onToggleYesterday)
+        let count = row.past.filter { $0 }.count + (row.done ? 1 : 0)
+        let streak = row.streak >= 2 ? " · 连续 \(row.streak) 天" : ""
+        HStack(spacing: 0) {
+            ForEach(row.past.indices, id: \.self) { day in
+                let done = row.past[day]
+                if day == row.past.count - 1, row.yesterdayEditable {
+                    mark(done, highlighted: hovered)
+                        .clickToggle { store.toggleHabit(row.id, on: PlanStats.yesterdayKey(store.today)) }
                         .help("昨天")
                 } else {
-                    bar(done: done, emphasized: fullWeek, interactive: false, today: false)
+                    mark(done)
                 }
             }
+            mark(row.done, today: true)
+                .clickToggle { store.toggle(.daily, id: row.id) }
+                .help("今天\(streak)")
         }
-        .help(summaryHelp)
+        .onHover { hovered = $0 }
+        .help("近 \(PlanStats.window) 天 \(count)/\(PlanStats.window)\(streak)")
     }
 
-    private func bar(done: Bool, emphasized: Bool, interactive: Bool, today: Bool) -> some View {
+    private func mark(_ done: Bool, today: Bool = false, highlighted: Bool = false) -> some View {
         let shape = RoundedRectangle(cornerRadius: theme.corner(2.5), style: .continuous)
-        let fill: Color = done
-            ? theme.done.opacity(emphasized ? 1 : 0.82)
-            : (today ? theme.todayFill : theme.faint)
-        return shape
-            .fill(fill)
+        return shape.fill(done ? theme.done : today ? theme.todayFill : theme.faint)
             .overlay {
-                if !done && (interactive || today) {
-                    shape.strokeBorder(
-                        theme.secondaryText.opacity(interactive ? 0.72 : 0.35),
-                        lineWidth: interactive ? 0.9 : 0.6
-                    )
+                if !done && (today || highlighted) {
+                    shape.strokeBorder(today ? theme.accent : theme.secondaryText, lineWidth: 0.9)
+                }
+                if done && today {
+                    Image(systemName: "checkmark").font(.system(size: 7, weight: .bold)).foregroundStyle(theme.onAccent)
                 }
             }
             .frame(width: Theme.heatBarWidth, height: Theme.heatBarHeight)
-            .animation(.spring(response: 0.24, dampingFraction: 0.72), value: done)
-            .animation(.easeOut(duration: 0.14), value: interactive)
+            .frame(width: Theme.heatBarWidth + Theme.heatBarSpacing, height: Theme.planRowHeight)
+            .animation(.easeOut(duration: 0.14), value: done)
     }
-}
-
-private struct HabitNameCell: View {
-    @Environment(\.theme) private var theme
-    let row: PlanStats.Row
-    let editing: Bool
-    let store: DataStore
-    @State private var hovered = false
-
-    var body: some View {
-        Group {
-            if editing {
-                TaskEditorView(initialText: row.task.text, caretLine: nil, target: .daily,
-                               store: store, field: .title(row.id), fontSize: Theme.planTextSize)
-            } else {
-                TaskTitleText(text: row.text, dimmed: false, size: Theme.planTextSize)
-                    .opacity(row.done ? 0.72 : 1)
-                    .contentShape(Rectangle())
-                    .onTapGesture(count: 2) { store.beginEditing(.daily, field: .title(row.id)) }
-            }
-        }
-        .habitCell($hovered)
-        .overlay(alignment: .trailing) {
-            if hovered && !editing {
-                HStack(spacing: 0) {
-                    LinearGradient(colors: [Color.clear, theme.planTile], startPoint: .leading, endPoint: .trailing)
-                        .frame(width: 10)
-                        .allowsHitTesting(false)
-                    Button { store.removeTask(TaskReference(target: .daily, id: row.id)) } label: {
-                        Image(systemName: "trash")
-                            .font(.system(size: Theme.smallSize))
-                            .foregroundStyle(theme.secondaryText)
-                            .frame(width: 16, height: 16)
-                            .background(theme.planTile.opacity(0.92),
-                                        in: RoundedRectangle(cornerRadius: theme.badgeRadius, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                    .help("删除此项（可撤销）")
-                }
-                .padding(.trailing, Theme.habitHoverInset)
-                .transition(.opacity)
-            }
-        }
-    }
-}
-
-private struct HabitRequirementCell: View {
-    @Environment(\.theme) private var theme
-    let row: PlanStats.Row
-    let editing: Bool
-    let store: DataStore
-    @State private var hovered = false
-
-    var body: some View {
-        Group {
-            if editing {
-                TaskEditorView(initialText: row.task.requirement ?? "", caretLine: nil, target: .daily,
-                               store: store, field: .requirement(row.id), fontSize: Theme.planTextSize)
-            } else {
-                Text(row.task.requirement ?? "")
-                    .font(.system(size: Theme.planTextSize, design: theme.bodyDesign))
-                    .foregroundStyle(theme.text)
-                    .lineLimit(1).truncationMode(.tail)
-                    .opacity(row.done ? 0.72 : 1)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .onTapGesture(count: 2) { store.beginEditing(.daily, field: .requirement(row.id)) }
-            }
-        }
-        .habitCell($hovered)
-    }
-}
-
-private struct HabitHeatCell: View {
-    let row: PlanStats.Row
-    let store: DataStore
-    @State private var hovered = false
-
-    var body: some View {
-        HabitHeatStrip(
-            row: row,
-            hovered: hovered,
-            onToggleToday: { store.toggle(.daily, id: row.id) },
-            onToggleYesterday: { store.toggleHabit(row.id, on: PlanStats.yesterdayKey(store.today)) }
-        )
-        .frame(maxWidth: .infinity, alignment: .center)
-        .habitCell($hovered)
-    }
-}
-
-private extension View {
-    func habitCell(_ hovered: Binding<Bool>) -> some View {
-        padding(.horizontal, Theme.habitCellInset - Theme.habitHoverInset)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: Theme.planRowHeight)
-            .hoverHighlight(hovered, radius: \.badgeRadius)
-            .padding(.horizontal, Theme.habitHoverInset)
-    }
-}
-
-extension PlanStats.Row {
-    var todayHelp: String { streak >= 2 ? "今天（已连续 \(streak) 天）" : "今天" }
 }

@@ -67,6 +67,39 @@ import Testing
         #expect(count == 1 && !fired.isArmed)
     }
 
+    @Test func planControlsToggleOnlyTheirOwnItems() throws {
+        _ = NSApplication.shared
+        let habit = TaskItem(text: "散步")
+        let store = DataStore(previewData: CalendarData(daily: [habit], backlog: [TaskItem(text: "整理")]))
+        let size = NSSize(width: 700, height: Theme.planHeight)
+        let layout = PlanLayout(width: size.width, spacing: Theme.sectionSpacing)
+        let window = CalendarWindow(contentRect: NSRect(origin: NSPoint(x: -20_000, y: -20_000), size: size),
+                                    styleMask: [.borderless], backing: .buffered, defer: false)
+        window.store = store
+        window.contentView = FirstMouseHostingView(rootView: PlanBarView().environmentObject(store)
+            .frame(width: size.width, height: size.height))
+        window.orderFront(nil)
+        defer { window.orderOut(nil) }
+        pump()
+        let today = NSPoint(x: layout.habit - Theme.planPaddingH - Theme.habitCellInset - 6, y: size.height - 43)
+        let task = NSPoint(x: layout.habit + Theme.sectionSpacing + Theme.planPaddingH + 12, y: today.y)
+        try send(window, .leftMouseDown, today)
+        try send(window, .leftMouseUp, today)
+        #expect(wait { store.data.dailyHistory == [store.todayKey: [habit.id.uuidString]] })
+        #expect(store.data.backlog.first?.done == false)
+        try send(window, .leftMouseDown, task)
+        try send(window, .leftMouseUp, task)
+        #expect(wait { store.data.backlog.first?.done == true })
+        #expect(!store.isEditing)
+        let blank = NSPoint(x: size.width - layout.backlog / 2, y: 50)
+        for count in 1...2 {
+            try send(window, .leftMouseDown, blank, clicks: count)
+            try send(window, .leftMouseUp, blank, clicks: count)
+        }
+        #expect(wait { store.isEditing(.backlog) })
+        #expect(store.editText == "整理\n")
+    }
+
     @Test func compactCalendarOpensDayAndReturnsToMonth() throws {
         _ = NSApplication.shared
         let size = WindowLayout.minSize

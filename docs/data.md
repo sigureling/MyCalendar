@@ -15,7 +15,7 @@ JSON 均为 UTF-8、缩进、键排序、不转义斜杠，不进 git。
 }
 ```
 - 日期键 `yyyy-MM-dd`（本地）。`settings` 与 `days` 必须存在（`days` 可为空对象）；其余缺省为空，空集合不写键，未知键忽略。
-- `settings` 各项可省：无 `referenceDate` 不显示周数；`style` 默认 `film` 时省略，粗犷风格写 `"brutal"`；`windowSize` 为整数宽高，无则用默认尺寸。
+- `settings` 各项可省。无 `referenceDate` 不显示周数。`style` 默认胶片（`film`）省略，粗犷、松雾、夜航分别写 `brutal`、`pine`、`night`。`windowSize` 为整数宽高，无则用默认尺寸。
 - `days` 写入时按行首时间排序、空数组删键；`dailyHistory` 记去重的大写习惯 UUID（非 UUID 视为非法）；`birthdays` 的 2 月 29 日仅闰年显示；`notes` 去首尾空白，清空即删键。
 - **任务**：`id`（列表内唯一 UUID，重复视为非法）、`text`（日视图任务可含换行，行首时间前缀驱动色块与提醒）、`done`（仅完成时写 `true`，习惯不写）、`created`（仅习惯，创建日期）、`requirement`（仅习惯，要求文本，空则省）。习惯与待办栏的 `text` 仍为单行；习惯名称不解析时间。
 

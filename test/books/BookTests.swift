@@ -31,7 +31,7 @@ import Testing
         store.record(page: 1, for: id)
 
         let reopened = BookStore(directory: store.directory)
-        let state = BooksState(brutal: false)
+        let state = BooksState(style: ReaderStyle(ink: .black, accent: .red, paper: .white, wall: .white, isDark: false))
         try state.open(try #require(reopened.shelf.books.first), store: reopened)
         let session = try #require(state.reading)
         let driver = try #require(session.stage as? PDFDriver)
@@ -41,6 +41,8 @@ import Testing
         driver.stage.layout()
         session.start()
         #expect(session.page == 1 && driver.stage.twoUp && reopened.shelf.books.first?.page == 1)
+        state.theme = BookTheme(reader: ReaderStyle(ink: .white, accent: .orange, paper: .black, wall: .black, isDark: true))
+        #expect(driver.stage.theme.reader.isDark && driver.stage.theme.paperTint == .white)
         driver.turn(forward: true)
         #expect(session.page == 3 && BookStore(directory: store.directory).shelf.books.first?.page == 3)
         session.close()

@@ -131,9 +131,12 @@ import Testing
                     == WindowSize(width: 640, height: 800), "尺寸与基准日期跟着数据文件走")
             store.setWindowSize(nil)
             #expect(store.data.settings.windowSize == nil)
-            store.setStyle(.brutal)
-            store.saver.saveNow()
-            #expect(DataStore(root: store.saver.file.root).data.settings.style == .brutal)
+            for style in VisualStyle.allCases where style != .standard {
+                store.setStyle(style)
+                store.saver.saveNow()
+                #expect(DataStore(root: store.saver.file.root).data.settings.style == style)
+                #expect(Theme.style(style).style == style)
+            }
             store.setStyle(.standard)
             #expect(store.data.settings.style == nil)
             #expect(!store.canUndo, "设置不进撤销栈")

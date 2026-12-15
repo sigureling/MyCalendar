@@ -25,11 +25,6 @@ final class CalendarWindow: NSWindow {
         }
         super.sendEvent(event)
     }
-
-    func applyStyle() {
-        appearance = NSAppearance(named: .aqua)
-        invalidateShadow()
-    }
 }
 
 final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
@@ -67,10 +62,10 @@ extension CalendarWindow {
             content.addSubview(view)
         }
         w.contentView = content
-        w.applyStyle()
         w.styleCancellable = store.$data
             .map { $0.settings.style }
-            .removeDuplicates().sink { [weak w] _ in
+            .removeDuplicates().sink { [weak w] style in
+                w?.appearance = NSAppearance(named: Theme.style(style).isDark ? .darkAqua : .aqua)
                 w?.invalidateShadow()
             }
         return w

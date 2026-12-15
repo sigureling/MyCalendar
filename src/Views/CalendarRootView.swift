@@ -44,11 +44,8 @@ struct CalendarRootView: View {
         .background(shape.fill(theme.card))
         .overlay(shape.strokeBorder(theme.windowBorder, lineWidth: theme.windowBorderWidth))
         .animation(.easeInOut(duration: 0.22), value: store.data.settings.style)
-        .preferredColorScheme(.light)
-        .onAppear { CalendarIntegrations.setTheme(theme.style) }
-        .onChange(of: store.data.settings.style) { _, next in
-            CalendarIntegrations.setTheme(next ?? .standard)
-        }
+        .preferredColorScheme(theme.isDark ? .dark : .light)
+        .onChange(of: theme, initial: true) { _, next in CalendarIntegrations.setTheme(next) }
         .onChange(of: store.todayKey) { _, key in environment.refresh(dayKey: key) }
         .environment(\.theme, theme).environmentObject(rain).environmentObject(focus)
     }
@@ -66,8 +63,7 @@ struct WeekHeaderView: View {
             }
             ForEach(0..<7, id: \.self) { i in
                 Text(Dates.weekdayNames[i]).font(.system(size: Theme.labelSize, weight: .semibold, design: Theme.monoDesign))
-                    .tracking(theme.weekTracking)
-                    .foregroundStyle(i >= 5 ? theme.weekend.opacity(0.85) : theme.labelText).frame(maxWidth: .infinity)
+                    .foregroundStyle(i >= 5 ? theme.weekend : theme.labelText).frame(maxWidth: .infinity)
             }
         }
         .padding(.top, 2)

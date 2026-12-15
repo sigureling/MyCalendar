@@ -6,7 +6,7 @@
 - `src/`（`MyCalCore`：`Logic/`、`State/`、`App/`、`Views/`），入口 `app/main.swift`。
 - 模块 `features/<名>Feature/`（科研窗口由 `PaperRecFeature` 承载，笔记为内嵌 Notion 网页），根目录为接入文件，内部分 `Logic/`、`Engine/`、`Views/`；`features/FeatureKit/` 为共享设施（`ModuleWindow`、`HostedView`、`Offscreen`、`FileWatcher`、`CorruptFile`、`DebugLog`、`OneShotTimer`，以及 PDF 管线 `PDF/`：`PDFFile`、`PDFReading`、`PDFReaderView`、`PDFStage`、`ScrollStage`）。
 - 单一入口：页面状态 `Navigation`、一次性定时器 `OneShotTimer`、结束编辑并落盘 `DataStore.flush()`、暗房快捷键 `ModuleWindow.onKeyEquivalent`。
-- **视觉风格**：`VisualStyle` 是唯一来源（`film` / `brutal`），每套一个 `src/App/Themes/Theme<名>.swift`（含 `Theme` 与 `PaperTheme`），书房用 `BookTheme(brutal:)`，暗房用独立 `AlbumTheme`。
+- **视觉风格** 由 `VisualStyle` 标识，每套配色在 `src/App/Themes/Theme<名>.swift`。共用样式在 `Theme`，`CalendarIntegrations` 将配色传给科研的 `PaperTheme` 和书房的 `ReaderStyle`。暗房用独立 `AlbumTheme`。
 - 测试套件：`test/unit/`（主）、`test/paperrec/`、`test/album/`、`test/travel/`、`test/books/`；种子数据在 `test/fixtures/`。
 
 ## 命令

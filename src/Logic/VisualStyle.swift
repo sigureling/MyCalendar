@@ -1,6 +1,8 @@
 enum VisualStyle: String, Codable, CaseIterable, Equatable, Sendable, Identifiable {
     case film
     case brutal
+    case pine
+    case night
 
     static let standard = VisualStyle.film
 
@@ -10,13 +12,8 @@ enum VisualStyle: String, Codable, CaseIterable, Equatable, Sendable, Identifiab
         switch self {
         case .film: "胶片"
         case .brutal: "粗犷"
-        }
-    }
-
-    var subtitle: String {
-        switch self {
-        case .film: "柯达暖金 · 富士青绿"
-        case .brutal: "苏维埃乌托邦 · 构成主义红"
+        case .pine: "松雾"
+        case .night: "夜航"
         }
     }
 }

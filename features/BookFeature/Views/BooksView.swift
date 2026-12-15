@@ -6,7 +6,7 @@ import FeatureKit
 final class BooksState {
     var theme: BookTheme { didSet { (reading?.stage as? PDFDriver)?.stage.theme = theme } }
     var reading: PDFReading?
-    init(brutal: Bool) { theme = BookTheme(brutal: brutal) }
+    init(style: ReaderStyle) { theme = BookTheme(reader: style) }
 
     func open(_ book: Book, store: BookStore) throws {
         let document = try PDFFile.open(BookImporter.pdf(store.folder(of: book.id)))
@@ -38,7 +38,7 @@ struct BooksView: View {
             }
         }
         .animation(.easeInOut(duration: 0.24), value: readingID)
-        .environment(\.colorScheme, .light)
+        .environment(\.colorScheme, state.theme.reader.isDark ? .dark : .light)
     }
 
     private func open(_ book: Book) {

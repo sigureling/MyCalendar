@@ -4,22 +4,24 @@ import FeatureKit
 
 @MainActor
 public final class Books {
-    public static let shared = Books()
-    private var brutal = false
+    private var style: ReaderStyle
     private var window: ModuleWindow?
     private var state: BooksState?
 
-    public func setStyle(brutal: Bool) {
-        guard brutal != self.brutal else { return }
-        self.brutal = brutal
-        state?.theme = BookTheme(brutal: brutal)
+    public init(style: ReaderStyle) { self.style = style }
+
+    public func setStyle(_ style: ReaderStyle) {
+        guard style != self.style else { return }
+        self.style = style
+        state?.theme = BookTheme(reader: style)
+        window?.setDark(style.isDark)
     }
 
     public func show(root: URL) {
         if window == nil {
             let store = BookStore(directory: BookStore.directory(root: root))
-            let state = BooksState(brutal: brutal)
-            let w = ModuleWindow("书房", dark: false) { [weak self] in
+            let state = BooksState(style: style)
+            let w = ModuleWindow("书房", dark: style.isDark) { [weak self] in
                 self?.state?.reading?.close(restoreWindow: false)
                 self?.state = nil
                 self?.window = nil

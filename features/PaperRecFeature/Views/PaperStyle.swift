@@ -32,7 +32,7 @@ public struct PaperTheme: Equatable, Sendable {
 
     public var accent: Color { Color(nsColor: accentColor) }
     public var ink: Color { Color(nsColor: inkColor) }
-    var reader: ReaderStyle { ReaderStyle(ink: ink, accent: accent, paper: cardColor, wall: canvas, isDark: isDark, brutal: isBrutal) }
+    public var reader: ReaderStyle { ReaderStyle(ink: ink, accent: accent, paper: cardColor, wall: canvas, isDark: isDark, brutal: isBrutal) }
     var secondaryInk: Color { ink.opacity(0.60) }
     var faintInk: Color { ink.opacity(0.36) }
     public var canvas: Color { Color(nsColor: paperColor) }
@@ -61,10 +61,6 @@ public struct PaperTheme: Equatable, Sendable {
         sealColor: tone(light: (0.702, 0.239, 0.173), dark: (0.851, 0.420, 0.341)),
         radius: 6, cardRadius: 8, borderWidth: 1, shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: CGSize(width: 0, height: 1)
     )
-
-    public static func fixed(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> NSColor {
-        NSColor(srgbRed: r, green: g, blue: b, alpha: 1)
-    }
 
     private static func tone(light: (CGFloat, CGFloat, CGFloat), dark: (CGFloat, CGFloat, CGFloat)) -> NSColor {
         NSColor(name: nil) { appearance in

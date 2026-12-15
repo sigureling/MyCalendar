@@ -45,6 +45,12 @@ struct EditSession: Equatable, Sendable {
         text.components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
     }
 
+    private static func multiline(_ text: String) -> String {
+        text.replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     func tasks(from text: String) -> [TaskItem] {
         var tasks = snapshot.tasks(for: target)
         switch field {
@@ -52,7 +58,7 @@ struct EditSession: Equatable, Sendable {
             return Reconcile.tasks(fromText: text, matching: tasks)
         case .title(let id):
             guard let i = tasks.firstIndex(where: { $0.id == id }) else { return tasks }
-            let cleaned = Self.flatten(text)
+            let cleaned = target.isDay ? Self.multiline(text) : Self.flatten(text)
             if target.isDay, let prefix = preservedPrefix {
                 tasks[i].text = TimePrefix.parse(cleaned) != nil ? cleaned
                     : (cleaned.isEmpty ? prefix : prefix + " " + cleaned)

@@ -142,6 +142,10 @@ import Testing
         #expect(session.text == "习惯" && session.caretLine == nil)
         let daySession = EditSession(target: .day("2026-10-13"), data: data, caretLine: nil, field: .title(event.id))
         #expect(daySession.text == "晨会" && daySession.preservedPrefix == "09:00-10:00")
+        let multiline = daySession.tasks(from: " 晨会\r\n本周安排 \n")[0].text
+        #expect(multiline == "09:00-10:00 晨会\n本周安排")
+        #expect(TimePrefix.retimed(multiline, start: 600, end: 660) == "10:00-11:00 晨会\n本周安排")
+        #expect(session.tasks(from: "晨跑\n拉伸")[0].text == "晨跑 拉伸")
     }
 
     @Test func editingSessionUndoAndRevertedDraft() {

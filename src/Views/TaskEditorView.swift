@@ -17,7 +17,7 @@ struct TaskEditorView: NSViewRepresentable {
         coordinator.appliedStyle = key
         let font = theme.nsFont(size: fontSize, weight: fontWeight)
         let style = NSMutableParagraphStyle()
-        style.lineSpacing = field == .list ? 3.5 : 0
+        style.lineSpacing = target.isDay ? 1 : (field == .list ? 3.5 : 0)
         tv.defaultParagraphStyle = style
         tv.font = font
         tv.textColor = theme.nsText
@@ -71,8 +71,9 @@ struct TaskEditorView: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: EditorContainerView, context: Context) {
-        if let tv = context.coordinator.textView { applyTheme(tv, coordinator: context.coordinator) }
-        guard let tv = context.coordinator.textView, !tv.hasMarkedText(), tv.string != initialText else { return }
+        guard let tv = context.coordinator.textView else { return }
+        applyTheme(tv, coordinator: context.coordinator)
+        guard !tv.hasMarkedText(), tv.string != initialText else { return }
         if !store.isEditing(target, field: field) {
             tv.string = initialText
             tv.undoManager?.removeAllActions()
@@ -134,7 +135,7 @@ struct TaskEditorView: NSViewRepresentable {
         }
 
         func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
-            guard field != .list,
+            guard target == .daily,
                   commandSelector == #selector(NSResponder.insertNewline(_:)),
                   !textView.hasMarkedText() else { return false }
             textView.window?.makeFirstResponder(nil)

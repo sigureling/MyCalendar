@@ -6,6 +6,7 @@ enum RailPlan {
         let task: TaskItem
         let span: TimePrefix.Span
         let resolvedEnd: Int
+        let startMinute: Int
         let column: Int
         let top: Int
         let bottom: Int
@@ -60,7 +61,7 @@ enum RailPlan {
             for cut in cuts where a < min(item.end, cut) {
                 let b = min(item.end, cut)
                 let slot = DayTimeRail.slot(a)
-                blocks.append(Block(task: item.task, span: item.span, resolvedEnd: item.end,
+                blocks.append(Block(task: item.task, span: item.span, resolvedEnd: item.end, startMinute: a,
                                     column: slot.column, top: slot.offset,
                                     bottom: slot.offset + b - a, first: a == item.start))
                 a = b

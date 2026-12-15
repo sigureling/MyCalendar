@@ -42,7 +42,8 @@ extension Theme {
             sunset: SunTone(disc: Gradient(colors: [rgb(0.97, 0.72, 0.52), kodakRed]), ray: kodakRed, water: rgb(0.93, 0.68, 0.56),
                 glow: portraPeach.opacity(0.28), ink: rgb(0.62, 0.30, 0.24)
             ),
-            railTone: kodakRed, headerChip: kodakGold.opacity(0.42),
+            railTone: kodakRed, railNight: fujiTeal, railMorning: kodakGold, railAfternoon: kodakRed,
+            railEvening: rgb(0.470, 0.360, 0.580), headerChip: kodakGold.opacity(0.42),
             railBlock: frame, railBorder: ink.opacity(0.40),
             railDoneBorder: fujiGreen.opacity(0.35), dockRing: ink.opacity(0.40),
             tickHour: ink.opacity(0.08), tickMajorHour: ink.opacity(0.22),

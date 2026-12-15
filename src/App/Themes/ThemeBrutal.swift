@@ -47,7 +47,8 @@ extension Theme {
                 ray: sovietRed, water: rgb(0.80, 0.56, 0.48),
                 glow: sovietRed.opacity(0.22), ink: ink
             ),
-            railTone: kosmosBlue, headerChip: utopiaGold.opacity(0.42),
+            railTone: kosmosBlue, railNight: kosmosBlue, railMorning: utopiaGold, railAfternoon: sovietRed,
+            railEvening: rgb(0.400, 0.285, 0.505), headerChip: utopiaGold.opacity(0.42),
             railBlock: chalk, railBorder: ink.opacity(0.72),
             railDoneBorder: patina.opacity(0.48), dockRing: ink.opacity(0.76),
             tickHour: ink.opacity(0.09), tickMajorHour: ink.opacity(0.30),

@@ -5,6 +5,10 @@ enum DayTimeRail {
         case top, bottom
     }
 
+    enum Period: Equatable, Sendable {
+        case night, morning, afternoon, evening
+    }
+
     static let origin = 60
     static let columnMinutes = 720
     static let midnight = 1440 - origin - columnMinutes
@@ -16,6 +20,15 @@ enum DayTimeRail {
     }
 
     static func hour(column: Int, index: Int) -> Int { (origin + column * columnMinutes + index * 60) % 1440 }
+
+    static func period(_ minute: Int) -> Period {
+        switch minute {
+        case 360..<720: .morning
+        case 720..<1080: .afternoon
+        case 1080..<1440: .evening
+        default: .night
+        }
+    }
 
     static func y(offset: Int, height: CGFloat) -> CGFloat {
         10 + max(1, height - 20) * CGFloat(offset) / CGFloat(columnMinutes)

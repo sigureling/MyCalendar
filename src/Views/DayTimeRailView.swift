@@ -339,7 +339,7 @@ private struct RailBlockView: View {
 
     var body: some View {
         let done = block.task.done
-        let tone = done ? theme.done : theme.railTone
+        let tone = done ? theme.done : theme.railTone(for: DayTimeRail.period(block.startMinute))
         let title = block.span.title
         let displayTitle = block.first ? title : title + "（续）"
         let time = TimePrefix.rangeText(block.span.start, block.resolvedEnd, "–")
@@ -348,7 +348,8 @@ private struct RailBlockView: View {
         let border: Color = (editing || dragging) ? theme.accent : (done ? theme.railDoneBorder : theme.railBorder)
 
         GeometryReader { geo in
-            let compact = geo.size.height < 34
+            let layout = titleLayout(height: geo.size.height)
+            let compact = layout.compact
             ZStack(alignment: .topTrailing) {
                 HStack(alignment: compact ? .center : .top, spacing: 0) {
                     Rectangle().fill((editing || dragging ? theme.accent : tone).opacity(done ? 0.65 : 0.95)).frame(width: 3)
@@ -364,29 +365,29 @@ private struct RailBlockView: View {
                                 TaskEditorView(initialText: store.editText ?? block.span.body, caretLine: nil, target: target, store: store,
                                                field: .title(block.task.id), fontSize: compact ? Theme.planTextSize : Theme.dayTextSize,
                                                fontWeight: .medium)
-                                    .frame(height: compact ? 18 : 20)
+                                    .frame(height: max(18, geo.size.height - (compact ? 0 : 3)))
                                 if geo.size.width >= 165 {
-                                    timeText(time, size: Theme.smallSize, done: false).fixedSize()
+                                    timeText(time, size: Theme.smallSize, done: false).fixedSize().lineLimit(1)
                                 }
                             }
                             .padding(.top, compact ? 0 : 3)
                         } else if compact {
                             HStack(spacing: 6) {
-                                titleText(displayTitle, size: Theme.planTextSize, done: done)
+                                titleText(displayTitle, size: Theme.planTextSize, done: done).lineLimit(layout.lines)
                                 Spacer(minLength: 4)
                                 if geo.size.width >= 165 && (!hovered || dragging) {
-                                    timeText(time, size: Theme.smallSize, done: done)
+                                    timeText(time, size: Theme.smallSize, done: done).lineLimit(1)
                                 }
                             }
                         } else {
                             VStack(alignment: .leading, spacing: 2) {
                                 titleText(displayTitle, size: Theme.dayTextSize, done: done)
-                                timeText(time, size: Theme.daySmallSize, done: done)
+                                    .lineLimit(layout.lines)
+                                timeText(time, size: Theme.daySmallSize, done: done).lineLimit(1)
                             }
                             .padding(.top, 4)
                         }
                     }
-                    .lineLimit(1)
                     .padding(.leading, block.first ? 2 : 6)
                     .padding(.trailing, hovered && !editing && !dragging ? 22 : 6)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: compact ? .leading : .topLeading)
@@ -486,6 +487,16 @@ private struct RailBlockView: View {
     private func titleText(_ text: String, size: CGFloat, done: Bool) -> some View {
         Text(text).font(.system(size: size, weight: .medium, design: theme.bodyDesign))
             .strikethrough(done, color: theme.doneText).foregroundStyle(done ? theme.doneText : theme.text)
+    }
+
+    private func titleLayout(height: CGFloat) -> (compact: Bool, lines: Int) {
+        func lineHeight(_ size: CGFloat, weight: NSFont.Weight = .medium) -> CGFloat {
+            let font = theme.nsFont(size: size, weight: weight)
+            return (font.ascender - font.descender + font.leading).rounded(.up)
+        }
+        let stackedLines = Int((height - 6 - lineHeight(Theme.daySmallSize, weight: .regular)) / lineHeight(Theme.dayTextSize))
+        if stackedLines >= 2 { return (false, stackedLines) }
+        return (true, max(1, Int(height / lineHeight(Theme.planTextSize))))
     }
 
     private func timeText(_ value: String, size: CGFloat, done: Bool) -> some View {

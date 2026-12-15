@@ -63,6 +63,10 @@ struct Theme: Equatable, Sendable {
     let sunset: SunTone
 
     let railTone: Color
+    let railNight: Color
+    let railMorning: Color
+    let railAfternoon: Color
+    let railEvening: Color
     let headerChip: Color
     let railBlock: Color
     let railBorder: Color
@@ -102,6 +106,15 @@ struct Theme: Equatable, Sendable {
               let descriptor = base.fontDescriptor.withDesign(design),
               let font = NSFont(descriptor: descriptor, size: size) else { return base }
         return font
+    }
+
+    func railTone(for period: DayTimeRail.Period) -> Color {
+        switch period {
+        case .night: railNight
+        case .morning: railMorning
+        case .afternoon: railAfternoon
+        case .evening: railEvening
+        }
     }
 
     static let film = makeFilm()
